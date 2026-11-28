@@ -67,6 +67,12 @@ export class LocalPlayer {
     bus.on('input:freeze', (freeze) => {
       this.frozen = freeze;
     });
+    bus.on('meeting:leave', () => {
+      this.resetAdmission();
+      const exit = findNearestExit(this.getMap(), this.x, this.y);
+      if (exit) this.teleport(exit.x, exit.y);
+      this.refreshZone(true);
+    });
   }
 
   get x() { return this.avatar.x; }
