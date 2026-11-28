@@ -1,4 +1,4 @@
-// 화면 위 아바타 한 명: 그림자 + 스프라이트 + 닉네임 라벨 + 상태 점. 발 기준 좌표, y-정렬 depth.
+// 화면 위 아바타 한 명: 그림자 + 스프라이트 + 닉네임 라벨 + 상태 점 + 활동 말풍선. 발 기준 좌표, y-정렬 depth.
 import Phaser from 'phaser';
 import type { Appearance, Direction, ZoneKind } from '@office/shared';
 import { FRAME_H } from '../../avatar/renderAvatar';
@@ -10,6 +10,11 @@ import {
   STATUS_COLOR_MEETING,
 } from '../constants';
 import { ensureAvatarTexture, ensureSittingTexture, idleFrame, sittingFrame, walkAnimKey } from './avatarTexture';
+
+const BUBBLE_FONT_SIZE = 10;
+const BUBBLE_PAD_X = 5;
+const BUBBLE_PAD_Y = 2;
+const BUBBLE_TAIL = 3;
 
 export interface AvatarOptions {
   nickname: string;
@@ -24,6 +29,8 @@ export class Avatar extends Phaser.GameObjects.Container {
   private sprite: Phaser.GameObjects.Sprite;
   private label: Phaser.GameObjects.Text;
   private dot?: Phaser.GameObjects.Arc;
+  private bubble?: Phaser.GameObjects.Container;
+  private bubbleLabel: string | null = null;
   private texKey: string;
   private sitTexKey: string | null = null;
   private appearance: Appearance;
@@ -88,6 +95,39 @@ export class Avatar extends Phaser.GameObjects.Container {
     } else {
       this.sprite.setTexture(this.texKey, idleFrame(this.dir));
     }
+  }
+
+  /** AI 가 분석한 화면 활동을 머리 위 말풍선으로 표시. null 이면 숨김 */
+  setActivity(label: string | null): void {
+    const text = label?.trim() || null;
+    if (text === this.bubbleLabel) return;
+    this.bubbleLabel = text;
+    this.bubble?.destroy();
+    this.bubble = undefined;
+    if (!text) return;
+
+    const scene = this.scene;
+    const txt = scene.add
+      .text(0, 0, text, {
+        fontFamily: "'Pretendard', 'Apple SD Gothic Neo', system-ui, sans-serif",
+        fontSize: `${BUBBLE_FONT_SIZE}px`,
+        color: '#000000',
+      })
+      .setOrigin(0.5, 1)
+      .setResolution(LABEL_RESOLUTION);
+    const w = Math.ceil(txt.width) + BUBBLE_PAD_X * 2;
+    const h = Math.ceil(txt.height) + BUBBLE_PAD_Y * 2;
+    txt.setPosition(0, -BUBBLE_TAIL - BUBBLE_PAD_Y);
+
+    const bg = scene.add.graphics();
+    bg.fillStyle(0xffffff, 0.85);
+    bg.fillRoundedRect(-w / 2, -BUBBLE_TAIL - h, w, h, Math.min(5, h / 2));
+    bg.fillTriangle(-3, -BUBBLE_TAIL, 3, -BUBBLE_TAIL, 0, 0);
+
+    // 닉네임 라벨 위쪽에 꼬리 끝이 닿도록 배치
+    const top = this.label.y - this.label.height - 2;
+    this.bubble = scene.add.container(0, top, [bg, txt]);
+    this.add(this.bubble);
   }
 
   setZone(zone: ZoneKind): void {

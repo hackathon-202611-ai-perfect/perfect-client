@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Socket } from 'socket.io-client';
 import type { Priority, SavedTask, TaskStatus } from './types';
 import { fetchMyTasks, updateTaskStatus } from './api';
+import { logTaskViewed, logFileDownloaded } from '../lib/eventLog';
 
 type AnySocket = Socket<any, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -221,7 +222,12 @@ function TaskItem({ task, onStatusChange }: ItemProps) {
         {isLong && (
           <button
             type="button"
-            onClick={() => setExpanded((v) => !v)}
+            onClick={() => {
+              setExpanded((v) => {
+                if (!v) logTaskViewed(task.id);
+                return !v;
+              });
+            }}
             style={{
               background: 'none', border: 'none', color: 'var(--accent,#6c8cff)',
               cursor: 'pointer', padding: '0 0 0 4px', fontSize: 12, fontWeight: 600,
@@ -259,6 +265,7 @@ function TaskItem({ task, onStatusChange }: ItemProps) {
                 rel="noopener noreferrer"
                 download={name}
                 title={`다운로드: ${name}`}
+                onClick={() => logFileDownloaded(task.id, name)}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 4,
                   fontSize: 11, padding: '3px 10px', borderRadius: 999,
