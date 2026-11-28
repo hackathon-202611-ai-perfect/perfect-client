@@ -1,0 +1,36 @@
+// Phaser 씬 ↔ React HUD 사이의 아주 작은 타입 이벤트 버스 (게임 인스턴스마다 하나).
+import type { JoinAck, ZoneKind } from '@office/shared';
+
+export type JoinOk = Extract<JoinAck, { ok: true }>;
+
+export interface BusEvents {
+  /** 씬 → React: 내 구역이 바뀜 */
+  'self:zone': ZoneKind;
+  /** 씬 → React: 줌 값이 바뀜 */
+  'zoom:changed': number;
+  /** React → 씬: 줌 단계 변경 (+1 / -1) */
+  'zoom:step': number;
+  /** React → 씬: 재접속 등으로 세션 상태를 새로 받음 */
+  'session:reset': JoinOk;
+}
+
+type Handler<K extends keyof BusEvents> = (payload: BusEvents[K]) => void;
+
+export class Bus {
+  private handlers = new Map<keyof BusEvents, Set<Handler<never>>>();
+
+  on<K extends keyof BusEvents>(event: K, fn: Handler<K>): () => void {
+    let set = this.handlers.get(event);
+    if (!set) this.handlers.set(event, (set = new Set()));
+    set.add(fn as Handler<never>);
+    return () => set!.delete(fn as Handler<never>);
+  }
+
+  emit<K extends keyof BusEvents>(event: K, payload: BusEvents[K]): void {
+    this.handlers.get(event)?.forEach((fn) => (fn as Handler<K>)(payload));
+  }
+
+  clear(): void {
+    this.handlers.clear();
+  }
+}
