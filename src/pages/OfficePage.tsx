@@ -129,13 +129,14 @@ export default function OfficePage() {
   }, [state.selfZone]);
 
   // task:assigned → 내 할 일에 해당하면 배달 NPC 연출 + 토스트 + 체크리스트 오픈
+  // assignee_id는 DB UUID이므로 socket.id(state.selfId)가 아닌 member.id로 비교해야 함
   useEffect(() => {
-    if (!socket || !state.selfId) return;
+    if (!socket || !member) return;
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const handler = (payload: any) => {
       const myTasks = Array.isArray(payload.tasks)
-        ? payload.tasks.filter((t: { assignee_id?: string }) => t.assignee_id === state.selfId)
+        ? payload.tasks.filter((t: { assignee_id?: string }) => t.assignee_id === member.id)
         : [];
       if (myTasks.length === 0) return;
 
@@ -149,7 +150,7 @@ export default function OfficePage() {
     (socket as any).on('task:assigned', handler);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return () => { (socket as any).off('task:assigned', handler); };
-  }, [socket, state.selfId, notifyDelivery, pushToast]);
+  }, [socket, member, notifyDelivery, pushToast]);
 
   // announcement 소켓 이벤트 → 배너 표시
   useEffect(() => {
@@ -262,7 +263,7 @@ export default function OfficePage() {
               width: 320, maxWidth: 'calc(100vw - 24px)',
             }}>
               <MemberChecklistCard
-                myId={state.selfId ?? ''}
+                myId={member?.id ?? ''}
                 socket={socket}
               />
             </div>
