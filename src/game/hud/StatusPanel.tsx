@@ -6,9 +6,10 @@ interface Props {
   mapName: string;
   connected: boolean;
   zone: ZoneKind;
+  sitting?: boolean;
 }
 
-export function StatusPanel({ mapName, connected, zone }: Props) {
+export function StatusPanel({ mapName, connected, zone, sitting }: Props) {
   return (
     <div className="office-panel office-status">
       <span
@@ -16,7 +17,7 @@ export function StatusPanel({ mapName, connected, zone }: Props) {
         title={connected ? '연결됨' : '연결 끊김 — 재연결 중'}
       />
       <strong className="office-mapname">{mapName || '오피스'}</strong>
-      <span className={`office-zone office-zone--${zone ?? 'lobby'}`}>{zoneLabel(zone)}</span>
+      <span className={`office-zone office-zone--${zone ?? 'lobby'}`}>{zoneLabel(zone, sitting)}</span>
     </div>
   );
 }
