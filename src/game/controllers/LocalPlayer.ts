@@ -8,8 +8,9 @@ import { MOVE_SPEED, NET_SEND_INTERVAL_MS, TAP_ARRIVE_DIST } from '../constants'
 import { Avatar } from '../entities/Avatar';
 import type { OfficeSocket } from '../net/socket';
 import { nearestChairInfo } from '../world/chairLayer';
-import { isBlocked, moveWithCollision, touchesMeeting } from '../world/collision';
+import { isBlocked } from '../world/collision';
 import { zoneAt } from '../world/zones';
+import { applyMeetingGate, findNearestExit } from '../world/meetingGate';
 import { KeyboardInput, directionFrom } from './input';
 
 interface SentState {
@@ -31,12 +32,10 @@ export class LocalPlayer {
 
   /** meeting 타일 입장 허가 여부 */
   private admitted = false;
-  /** 첫 knock 여부 — 연속 프레임에서 한 번만 보냄 */
+  /** 연속 프레임에서 knock 한 번만 — 이동 성공 시 초기화 */
   private knocked = false;
   /** 입력 동결 — PreJoin 팝업이 열려 있는 동안 */
   private frozen = false;
-  /** 퇴장/리셋 직후 knock 억제 종료 시각 (ms) — 퇴장 직후 경계 접촉으로 팝업 재오픈 방지 */
-  private knockCooldownUntil = 0;
 
   constructor(
     scene: Phaser.Scene,
@@ -80,11 +79,10 @@ export class LocalPlayer {
     this.tapTarget = { x, y };
   }
 
-  /** meeting zone 이탈 또는 재접속 시 호출 — 허가 초기화 + 500ms knock 억제 */
+  /** meeting zone 이탈 또는 재접속 시 호출 — 허가 초기화 */
   resetAdmission(): void {
     this.admitted = false;
     this.knocked = false;
-    this.knockCooldownUntil = performance.now() + 500;
   }
 
   update(deltaMs: number, now: number): void {
@@ -170,39 +168,31 @@ export class LocalPlayer {
     return isBlocked(this.getMap(), this.x, this.y);
   }
 
-  /** 재접속 후 서버가 알고 있는 구역이 초기화됐으므로 다시 보냄 */
+  /** 재접속 후 서버가 알고 있는 구역이 초기화됐으므로 다시 보냄.
+   *  meeting 안에 있으면 가장 가까운 비-meeting 타일로 탈출한다. */
   resyncZone(): void {
     this.resetAdmission();
+    if (zoneAt(this.getMap(), this.x, this.y) === 'meeting') {
+      const exit = findNearestExit(this.getMap(), this.x, this.y);
+      if (exit) this.teleport(exit.x, exit.y);
+    }
     this.refreshZone(true);
   }
 
-  /** admitted 가 false 일 때 meeting 타일을 벽처럼 처리하는 이동 */
+  /** meeting 게이트 이동 — applyMeetingGate 에 위임 */
   private moveGated(nx: number, ny: number, step: number): { x: number; y: number } {
-    const map = this.getMap();
-    if (this.admitted) {
-      return moveWithCollision(map, this.x, this.y, nx * step, ny * step);
-    }
-    // meeting 을 고체처럼 취급: 이동 후 위치가 meeting 에 닿으면 막음
-    let rx = this.x;
-    let ry = this.y;
-    const dx = nx * step;
-    const dy = ny * step;
-    // x 축
-    const ax = rx + dx;
-    if (!isBlocked(map, ax, ry) && !touchesMeeting(map, ax, ry)) rx = ax;
-    // y 축
-    const ay = ry + dy;
-    if (!isBlocked(map, rx, ay) && !touchesMeeting(map, rx, ay)) ry = ay;
-
-    const blocked = rx === this.x && ry === this.y;
-    const nowTouches = touchesMeeting(map, this.x + dx * 0.5, this.y + dy * 0.5)
-      || touchesMeeting(map, rx === this.x ? this.x + dx : rx, ry === this.y ? this.y + dy : ry);
-
-    if (blocked && nowTouches && !this.knocked && performance.now() > this.knockCooldownUntil) {
+    const result = applyMeetingGate(
+      this.getMap(),
+      this.x, this.y,
+      nx * step, ny * step,
+      this.admitted,
+      this.knocked,
+    );
+    if (result.shouldKnock) {
       this.knocked = true;
       this.bus.emit('meeting:knock', undefined);
     }
-    return { x: rx, y: ry };
+    return { x: result.x, y: result.y };
   }
 
   /** 입장 허가 후 가장 가까운 meeting 타일 중앙으로 한 칸 이동 */

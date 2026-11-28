@@ -57,14 +57,20 @@ export default function OfficePage() {
   const [meetingChoices, setMeetingChoices] = useState<LocalUserChoices | null>(null);
 
   // meeting 경계 접촉 → PreJoin 팝업 열기 + Phaser 입력 동결
+  // selfZone === 'meeting' 이면 이미 입장한 상태이므로 팝업을 열지 않는다
   const prevKnockRef = useRef(0);
   useEffect(() => {
-    if (state.meetingKnock > prevKnockRef.current && !preJoinOpen && !meetingChoices) {
+    if (
+      state.meetingKnock > prevKnockRef.current &&
+      !preJoinOpen &&
+      !meetingChoices &&
+      state.selfZone !== 'meeting'
+    ) {
       prevKnockRef.current = state.meetingKnock;
       setPreJoinOpen(true);
       freezeInput(true);
     }
-  }, [state.meetingKnock, preJoinOpen, meetingChoices, freezeInput]);
+  }, [state.meetingKnock, preJoinOpen, meetingChoices, state.selfZone, freezeInput]);
 
   // meeting zone 이탈 시 허가 초기화
   useEffect(() => {
