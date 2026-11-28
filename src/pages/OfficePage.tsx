@@ -92,8 +92,8 @@ export default function OfficePage() {
             <PlayerList players={state.players} selfId={state.selfId} selfZone={state.selfZone} />
           </div>
           <div className="office-place-panel">
-            <button type="button" className="office-place-btn" onClick={goRestroom}>화장실</button>
-            <button type="button" className="office-place-btn" onClick={goMeeting}>회의실</button>
+            <button type="button" className="office-place-btn" onClick={(e) => { (e.target as HTMLElement).blur(); goRestroom(); }}>화장실</button>
+            <button type="button" className="office-place-btn" onClick={(e) => { (e.target as HTMLElement).blur(); goMeeting(); }}>회의실</button>
           </div>
           {state.selfZone === 'meeting' && <MeetingBanner />}
           <SitHint zone={state.selfZone} sitting={sitting} />
