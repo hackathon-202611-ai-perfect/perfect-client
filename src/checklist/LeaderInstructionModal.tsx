@@ -1,8 +1,14 @@
-// 리더용 업무지시 모달: Step1(지시 입력) → Step2(체크리스트 검토·확정)
-import { useState } from 'react';
-import { assignTasks, createDraft } from './api';
-import type { Member, TaskDraft } from './types';
+// 리더용 업무지시 모달 v2: 파일첨부, 우선순위, workload_warning, needs_confirm 지원
+import { useRef, useState } from 'react';
+import { assignTasks, createDraft, fetchMembers } from './api';
+import type { Member, Priority, TaskDraft } from './types';
 import type { ToastPush } from './useToast';
+
+const PRIORITY_OPTIONS: { value: Priority; label: string; color: string; bg: string }[] = [
+  { value: 'HIGH',   label: '긴급',  color: '#ff5c7a', bg: 'rgba(255,92,122,0.15)' },
+  { value: 'MEDIUM', label: '보통',  color: '#6c8cff', bg: 'rgba(108,140,255,0.15)' },
+  { value: 'LOW',    label: '여유',  color: '#9aa0bd', bg: 'rgba(154,160,189,0.15)' },
+];
 
 interface Props {
   authorId: string;
@@ -16,23 +22,31 @@ const EMPTY_DRAFT: TaskDraft = {
   title: '',
   assigneeId: null,
   assigneeName: '',
+  priority: 'MEDIUM',
   due: null,
   done_criteria: '',
+  attachedFiles: [],
   needs_confirm: false,
+  workload_warning: null,
 };
 
-export function LeaderInstructionModal({ authorId, members, onClose, onAssigned, pushToast }: Props) {
+export function LeaderInstructionModal({ authorId, members: initialMembers, onClose, onAssigned, pushToast }: Props) {
   const [step, setStep] = useState<1 | 2>(1);
   const [text, setText] = useState('');
+  const [files, setFiles] = useState<File[]>([]);
   const [drafts, setDrafts] = useState<TaskDraft[]>([]);
+  const [members, setMembers] = useState<Member[]>(initialMembers);
   const [generating, setGenerating] = useState(false);
   const [assigning, setAssigning] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleGenerate = async () => {
     if (!text.trim()) return;
     setGenerating(true);
     try {
-      const result = await createDraft(authorId, text.trim());
+      const latestMembers = members.length > 0 ? members : await fetchMembers();
+      if (latestMembers.length > 0 && members.length === 0) setMembers(latestMembers);
+      const result = await createDraft(authorId, text.trim(), files.map((f) => f.name));
       setDrafts(result);
       setStep(2);
     } catch (err) {
@@ -41,6 +55,17 @@ export function LeaderInstructionModal({ authorId, members, onClose, onAssigned,
       setGenerating(false);
     }
   };
+
+  const handleFileAdd = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const added = Array.from(e.target.files ?? []);
+    setFiles((prev) => {
+      const names = new Set(prev.map((f) => f.name));
+      return [...prev, ...added.filter((f) => !names.has(f.name))];
+    });
+    e.target.value = '';
+  };
+
+  const removeFile = (name: string) => setFiles((prev) => prev.filter((f) => f.name !== name));
 
   const handleAssign = async () => {
     if (drafts.some((d) => !d.title.trim())) {
@@ -113,6 +138,56 @@ export function LeaderInstructionModal({ authorId, members, onClose, onAssigned,
                 disabled={generating}
               />
             </label>
+
+            {/* 파일 첨부 영역 */}
+            <div>
+              <span className="field-label" style={{ display: 'block', marginBottom: 6 }}>파일 첨부 (선택)</span>
+              <div
+                style={{
+                  border: '1px dashed var(--line,#2e3555)', borderRadius: 8,
+                  padding: '12px 14px', cursor: 'pointer',
+                  background: 'var(--panel-2,#222842)',
+                }}
+                onClick={() => fileInputRef.current?.click()}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const dropped = Array.from(e.dataTransfer.files);
+                  setFiles((prev) => {
+                    const names = new Set(prev.map((f) => f.name));
+                    return [...prev, ...dropped.filter((f) => !names.has(f.name))];
+                  });
+                }}
+              >
+                <input ref={fileInputRef} type="file" multiple style={{ display: 'none' }} onChange={handleFileAdd} />
+                {files.length === 0 ? (
+                  <p style={{ margin: 0, fontSize: 13, color: 'var(--muted,#9aa0bd)', textAlign: 'center' }}>
+                    📎 클릭 또는 드래그하여 파일 추가
+                  </p>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    {files.map((f) => (
+                      <div key={f.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: 12, color: 'var(--text,#e2e8f0)' }}>📄 {f.name}</span>
+                        <button
+                          type="button"
+                          onClick={(ev) => { ev.stopPropagation(); removeFile(f.name); }}
+                          style={{ background: 'none', border: 'none', color: 'var(--muted,#9aa0bd)', cursor: 'pointer', fontSize: 14, padding: '0 4px' }}
+                        >×</button>
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={(ev) => { ev.stopPropagation(); fileInputRef.current?.click(); }}
+                      style={{ background: 'none', border: 'none', color: 'var(--accent,#6c8cff)', cursor: 'pointer', fontSize: 12, textAlign: 'left', padding: '4px 0 0' }}
+                    >
+                      + 파일 추가
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
             <button
               type="button"
               className="btn btn-primary btn-lg"
@@ -184,6 +259,7 @@ interface CardProps {
 
 function TaskDraftCard({ draft, members, onChange, onRemove }: CardProps) {
   const warn = draft.needs_confirm;
+  const priorityMeta = PRIORITY_OPTIONS.find((p) => p.value === draft.priority) ?? PRIORITY_OPTIONS[1];
 
   return (
     <div style={{
@@ -193,16 +269,38 @@ function TaskDraftCard({ draft, members, onChange, onRemove }: CardProps) {
       display: 'flex', flexDirection: 'column', gap: 10,
       transition: 'border-color 0.15s',
     }}>
-      {/* 담당자 확인 배지 */}
-      {warn && (
+      {/* 상단 배지 행 */}
+      <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+        {warn && (
+          <span style={{
+            display: 'inline-flex', alignItems: 'center', gap: 4,
+            fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999,
+            background: 'rgba(255,181,71,0.18)', color: 'var(--warn,#ffb547)',
+            border: '1px solid rgba(255,181,71,0.4)',
+          }}>
+            ⚠ 담당자 확인 필요
+          </span>
+        )}
         <span style={{
-          display: 'inline-flex', alignSelf: 'flex-start', alignItems: 'center', gap: 4,
+          display: 'inline-flex', alignItems: 'center',
           fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999,
-          background: 'rgba(255,181,71,0.18)', color: 'var(--warn,#ffb547)',
-          border: '1px solid rgba(255,181,71,0.4)',
+          background: priorityMeta.bg, color: priorityMeta.color,
+          border: `1px solid ${priorityMeta.color}44`,
         }}>
-          ⚠ 담당자 확인 필요
+          {draft.priority === 'HIGH' ? '🔴' : draft.priority === 'MEDIUM' ? '🔵' : '⚪'} {priorityMeta.label}
         </span>
+      </div>
+
+      {/* workload 경고 */}
+      {draft.workload_warning && (
+        <div style={{
+          padding: '8px 10px', borderRadius: 6,
+          background: 'rgba(255,145,0,0.12)',
+          border: '1px solid rgba(255,145,0,0.35)',
+          fontSize: 12, color: '#ffaa44', lineHeight: 1.5,
+        }}>
+          🔥 <strong>업무 과부하 경고:</strong> {draft.workload_warning}
+        </div>
       )}
 
       {/* 제목 */}
@@ -217,6 +315,30 @@ function TaskDraftCard({ draft, members, onChange, onRemove }: CardProps) {
         />
       </label>
 
+      {/* 우선순위 선택 버튼 */}
+      <div>
+        <span className="field-label" style={{ display: 'block', marginBottom: 6 }}>우선순위</span>
+        <div style={{ display: 'flex', gap: 6 }}>
+          {PRIORITY_OPTIONS.map((p) => (
+            <button
+              key={p.value}
+              type="button"
+              onClick={() => onChange({ priority: p.value })}
+              style={{
+                flex: 1, padding: '5px 0', borderRadius: 6, border: 'none', cursor: 'pointer',
+                fontSize: 12, fontWeight: 700,
+                background: draft.priority === p.value ? p.bg : 'var(--panel,#181c2e)',
+                color: draft.priority === p.value ? p.color : 'var(--muted,#9aa0bd)',
+                outline: draft.priority === p.value ? `1.5px solid ${p.color}` : '1px solid var(--line,#2e3555)',
+                transition: 'all 0.15s',
+              }}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* 담당자 + 마감일 */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
         <label className="field">
@@ -228,11 +350,7 @@ function TaskDraftCard({ draft, members, onChange, onRemove }: CardProps) {
               onChange={(e) => {
                 const id = e.target.value;
                 const member = members.find((m) => m.id === id);
-                onChange({
-                  assigneeId: id || null,
-                  assigneeName: member?.name ?? '',
-                  needs_confirm: !id,
-                });
+                onChange({ assigneeId: id || null, assigneeName: member?.name ?? '', needs_confirm: !id });
               }}
             >
               <option value="">미정</option>
@@ -282,6 +400,25 @@ function TaskDraftCard({ draft, members, onChange, onRemove }: CardProps) {
           🗑
         </button>
       </div>
+
+      {/* 첨부 파일 목록 */}
+      {draft.attachedFiles.length > 0 && (
+        <div>
+          <span className="field-label" style={{ display: 'block', marginBottom: 4 }}>첨부 파일</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+            {draft.attachedFiles.map((name) => (
+              <span key={name} style={{
+                display: 'inline-flex', alignItems: 'center', gap: 4,
+                fontSize: 11, padding: '2px 8px', borderRadius: 999,
+                background: 'var(--panel,#181c2e)', border: '1px solid var(--line,#2e3555)',
+                color: 'var(--muted,#9aa0bd)',
+              }}>
+                📎 {name}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

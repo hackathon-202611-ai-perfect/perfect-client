@@ -1,4 +1,4 @@
-// 업무지시 체크리스트 도메인 타입
+// 업무지시 체크리스트 도메인 타입 v2
 
 export interface Member {
   id: string;
@@ -6,13 +6,19 @@ export interface Member {
   role: string;
 }
 
+export type Priority = 'HIGH' | 'MEDIUM' | 'LOW';
+export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'DONE';
+
 export interface TaskDraft {
   title: string;
   assigneeId: string | null;
   assigneeName: string;
+  priority: Priority;
   due: string | null;
   done_criteria: string;
+  attachedFiles: string[];
   needs_confirm: boolean;
+  workload_warning: string | null;
 }
 
 export interface SavedTask {
@@ -20,7 +26,11 @@ export interface SavedTask {
   instruction_id: string;
   assignee_id: string | null;
   title: string;
+  priority: Priority;
   done_criteria: string;
   due: string | null;
-  status: 'TODO' | 'IN_PROGRESS' | 'DONE';
+  status: TaskStatus;
+  created_at?: string;
+  authorName?: string;
+  attachedFiles?: string[];
 }
