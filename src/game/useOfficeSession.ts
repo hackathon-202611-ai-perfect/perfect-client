@@ -154,5 +154,7 @@ export function useOfficeSession(
     zoomStep: (d: number) => busRef.current?.emit('zoom:step', d),
     goRestroom: () => busRef.current?.emit('go:restroom', undefined as never),
     goMeeting: () => busRef.current?.emit('go:meeting', undefined as never),
+    notifyDelivery: (senderName: string, taskCount: number) =>
+      busRef.current?.emit('task:delivery', { senderName, taskCount }),
   };
 }

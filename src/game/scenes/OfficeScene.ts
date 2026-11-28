@@ -7,6 +7,7 @@ import { LocalPlayer } from '../controllers/LocalPlayer';
 import { RemotePlayers } from '../controllers/RemotePlayers';
 import type { OfficeSocket } from '../net/socket';
 import { findSpawnPoint } from '../world/collision';
+import { DeliveryNPC } from '../entities/DeliveryNPC';
 import { ChairLayer } from '../world/chairLayer';
 import { MapLayer } from '../world/mapLayer';
 
@@ -112,6 +113,13 @@ export class OfficeScene extends Phaser.Scene {
         const gx = idx % this.map.width;
         const gy = Math.floor(idx / this.map.width);
         this.local.walkTo(gx * TILE_SIZE + TILE_SIZE / 2, gy * TILE_SIZE + TILE_SIZE / 2);
+      }),
+      bus.on('task:delivery', ({ senderName, taskCount }) => {
+        const cam = this.cameras.main;
+        // 카메라 화면 중앙(화면 좌표 → 월드 좌표)에서 살짝 아래
+        const wx = cam.scrollX + cam.width / 2;
+        const wy = cam.scrollY + cam.height * 0.55;
+        new DeliveryNPC(this, wx, wy, senderName, taskCount);
       }),
       bus.on('session:reset', (s) => {
         this.applyMap(s.map);

@@ -1,19 +1,24 @@
 // 홈 (/): 서비스 소개 히어로 + 초대 링크 입장 + 맵 목록(입장/편집/삭제)
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { DEFAULT_APPEARANCE, type MapSummary } from '@office/shared';
 import { api } from '../lib/api';
 import { loadProfile } from '../lib/profile';
-import AppHeader from '../components/AppHeader';
 import { SERVER_DOWN_MESSAGE, friendlyError } from '../components/friendlyError';
 import AvatarPreview from '../components/AvatarPreview';
 import InviteJoinForm from '../components/InviteJoinForm';
 import MapCard from '../components/MapCard';
+import { TopMenuBar } from '../components/TopMenuBar';
+import { MyInfoModal } from '../components/MyInfoModal';
+import { useMemberAuth } from '../checklist/AuthContext';
 
 export default function HomePage() {
+  const { member, logout } = useMemberAuth();
+  const navigate = useNavigate();
   const [maps, setMaps] = useState<MapSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [myInfoOpen, setMyInfoOpen] = useState(false);
   const appearance = loadProfile()?.appearance ?? DEFAULT_APPEARANCE;
 
   const refresh = useCallback(() => {
@@ -39,8 +44,18 @@ export default function HomePage() {
   };
 
   return (
-    <div className="page">
-      <AppHeader right={<Link className="btn btn-primary" to="/editor">+ 새 맵 만들기</Link>} />
+    <div className="page" style={{ paddingTop: 52 }}>
+      {member && (
+        <TopMenuBar
+          member={member}
+          onMyInfo={() => setMyInfoOpen(true)}
+          onCustomize={() => navigate('/customize')}
+          onLogout={logout}
+          rightExtra={
+            <Link className="btn btn-primary btn-sm" to="/editor">+ 새 맵 만들기</Link>
+          }
+        />
+      )}
 
       <section className="hero">
         <div className="hero-text">
@@ -85,6 +100,10 @@ export default function HomePage() {
           </ul>
         )}
       </section>
+
+      {myInfoOpen && member && (
+        <MyInfoModal member={member} onClose={() => setMyInfoOpen(false)} />
+      )}
     </div>
   );
 }
