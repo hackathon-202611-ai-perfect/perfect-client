@@ -178,23 +178,32 @@ function TaskItem({ task, onStatusChange }: ItemProps) {
           {priorityInfo.dot} {priorityInfo.label}
         </span>
 
-        <select
-          value={task.status}
-          onChange={(e) => onStatusChange(e.target.value as TaskStatus)}
-          style={{
-            fontSize: 11, fontWeight: 700, padding: '2px 24px 2px 8px', borderRadius: 999,
-            background: statusInfo.bg, color: statusInfo.color,
-            border: `1px solid ${statusInfo.color}44`,
-            cursor: 'pointer', appearance: 'none',
-            backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='${encodeURIComponent(statusInfo.color)}'/%3E%3C/svg%3E")`,
-            backgroundRepeat: 'no-repeat',
-            backgroundPosition: 'right 7px center',
-          }}
-        >
-          {STATUS_OPTIONS.map((s) => (
-            <option key={s.value} value={s.value}>{s.label}</option>
-          ))}
-        </select>
+        <div style={{ position: 'relative', flexShrink: 0 }}>
+          <select
+            value={task.status}
+            onChange={(e) => onStatusChange(e.target.value as TaskStatus)}
+            style={{
+              fontSize: 11, fontWeight: 700, padding: '2px 26px 2px 8px', borderRadius: 999,
+              backgroundColor: statusInfo.bg, color: statusInfo.color,
+              border: `1px solid ${statusInfo.color}44`,
+              cursor: 'pointer', appearance: 'none',
+              outline: 'none', width: '100%',
+            }}
+          >
+            {STATUS_OPTIONS.map((s) => (
+              <option key={s.value} value={s.value} style={{ background: '#1a1d2e', color: '#e2e8f0' }}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+          {/* 화살표 오버레이 — background 단축 속성과 충돌하지 않음 */}
+          <svg
+            style={{ position: 'absolute', right: 7, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
+            width="10" height="6" viewBox="0 0 10 6"
+          >
+            <path d="M0 0l5 6 5-6z" fill={statusInfo.color} />
+          </svg>
+        </div>
       </div>
 
       {/* 제목 */}
@@ -239,22 +248,29 @@ function TaskItem({ task, onStatusChange }: ItemProps) {
 
       {/* 첨부 파일 */}
       {task.attachedFiles && task.attachedFiles.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-          {task.attachedFiles.map((name) => (
-            <button
-              key={name}
-              type="button"
-              title={`다운로드: ${name}`}
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: 3,
-                fontSize: 11, padding: '2px 8px', borderRadius: 999, cursor: 'pointer',
-                background: 'var(--panel,#181c2e)', border: '1px solid var(--line,#2e3555)',
-                color: 'var(--accent,#6c8cff)',
-              }}
-            >
-              ⬇ {name}
-            </button>
-          ))}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 2 }}>
+          <span style={{ fontSize: 11, color: 'var(--muted,#9aa0bd)', fontWeight: 600 }}>📎 첨부파일</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+            {task.attachedFiles.map((name) => (
+              <a
+                key={name}
+                href={`/api/tasks/files/${encodeURIComponent(task.instruction_id)}/${encodeURIComponent(name)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                download={name}
+                title={`다운로드: ${name}`}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 4,
+                  fontSize: 11, padding: '3px 10px', borderRadius: 999,
+                  background: 'var(--panel,#181c2e)', border: '1px solid var(--line,#2e3555)',
+                  color: 'var(--accent,#6c8cff)', textDecoration: 'none',
+                  maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                }}
+              >
+                📄 {name}
+              </a>
+            ))}
+          </div>
         </div>
       )}
     </div>
