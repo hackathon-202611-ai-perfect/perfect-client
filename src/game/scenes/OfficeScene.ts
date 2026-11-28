@@ -7,6 +7,7 @@ import { LocalPlayer } from '../controllers/LocalPlayer';
 import { RemotePlayers } from '../controllers/RemotePlayers';
 import type { OfficeSocket } from '../net/socket';
 import { findSpawnPoint } from '../world/collision';
+import { DeliveryNPC } from '../entities/DeliveryNPC';
 import { ChairLayer } from '../world/chairLayer';
 import { MapLayer } from '../world/mapLayer';
 
@@ -91,7 +92,9 @@ export class OfficeScene extends Phaser.Scene {
         this.local.teleport(p.x, p.y);
       }
       // 서버는 map:updated 직전에 모든 zone 을 null 로 초기화하므로, 순간이동 여부와 상관없이 항상 다시 보낸다
+      // map 이 바뀌면 meeting 배치가 달라질 수 있으므로 허가도 초기화
       this.local.resyncZone();
+      this.deps.bus.emit('input:freeze', false);
     });
   }
 
@@ -113,12 +116,20 @@ export class OfficeScene extends Phaser.Scene {
         const gy = Math.floor(idx / this.map.width);
         this.local.walkTo(gx * TILE_SIZE + TILE_SIZE / 2, gy * TILE_SIZE + TILE_SIZE / 2);
       }),
+      bus.on('task:delivery', ({ senderName, taskCount }) => {
+        const cam = this.cameras.main;
+        // 카메라 화면 중앙(화면 좌표 → 월드 좌표)에서 살짝 아래
+        const wx = cam.scrollX + cam.width / 2;
+        const wy = cam.scrollY + cam.height * 0.55;
+        new DeliveryNPC(this, wx, wy, senderName, taskCount);
+      }),
       bus.on('session:reset', (s) => {
         this.applyMap(s.map);
         this.remotes.clear();
         s.players.forEach((p) => p.id !== s.self.id && this.remotes.add(p));
         this.local.teleport(s.self.x, s.self.y);
         this.local.resyncZone();
+        bus.emit('input:freeze', false);
       }),
     );
   }

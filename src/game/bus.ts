@@ -16,8 +16,16 @@ export interface BusEvents {
   'go:restroom': void;
   /** React → 씬: 회의실로 이동 */
   'go:meeting': void;
+  /** React → 씬: 업무 배달 NPC 스폰 (task:assigned 수신 시) */
+  'task:delivery': { senderName: string; taskCount: number };
   /** React → 씬: 재접속 등으로 세션 상태를 새로 받음 */
   'session:reset': JoinOk;
+  /** 씬 → React: 내 캐릭터가 meeting 경계에서 막힘 — PreJoin 팝업을 열 것 */
+  'meeting:knock': undefined;
+  /** React → 씬: PreJoin 완료 — meeting 타일로 입장 허가 */
+  'meeting:admit': undefined;
+  /** React → 씬: Phaser 키보드 입력 동결/해제 */
+  'input:freeze': boolean;
 }
 
 type Handler<K extends keyof BusEvents> = (payload: BusEvents[K]) => void;

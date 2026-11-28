@@ -1,16 +1,21 @@
-// /office/:mapId — 프로필 확인 후 Phaser 오피스에 접속하고 HUD 를 캔버스 위에 띄운다.
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, useParams } from 'react-router-dom';
-import { loadProfile } from '../lib/profile';
+// /office/:mapId — 인증 확인 → Phaser 오피스에 접속하고 HUD를 캔버스 위에 띄운다.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { DEFAULT_APPEARANCE } from '@office/shared';
+import { loadProfile, saveProfile } from '../lib/profile';
 import { walletApi, type WalletData } from '../lib/walletApi';
 import type { QuestId } from '../lib/quests';
 import { useOfficeSession } from '../game/useOfficeSession';
+import { useMeetingMedia } from '../game/media/useMeetingMedia';
+import { useMeetingRoom } from '../game/media/useMeetingRoom';
 import { StatusPanel } from '../game/hud/StatusPanel';
 import { SessionTimer } from '../game/hud/SessionTimer';
 import { PlayerList } from '../game/hud/PlayerList';
 import { ChatPanel } from '../game/hud/ChatPanel';
 import { BottomBar } from '../game/hud/BottomBar';
 import { MeetingBanner } from '../game/hud/MeetingBanner';
+import { MeetingGrid } from '../game/hud/MeetingGrid';
+import { CameraPreview } from '../game/hud/CameraPreview';
 import { SessionOverlay } from '../game/hud/SessionOverlay';
 import { QuestPanel } from '../game/hud/QuestPanel';
 import { SitHint } from '../game/hud/SitHint';
@@ -18,27 +23,144 @@ import { LeaderInstructionModal } from '../checklist/LeaderInstructionModal';
 import { MemberChecklistCard } from '../checklist/MemberChecklistCard';
 import { ToastStack } from '../checklist/ToastStack';
 import { useToast } from '../checklist/useToast';
+import { useMemberAuth } from '../checklist/AuthContext';
+import { AnnouncementBanner, type AnnouncementPayload } from '../game/hud/AnnouncementBanner';
+import { AnnouncementModal } from '../game/hud/AnnouncementModal';
+import { TopMenuBar } from '../components/TopMenuBar';
+import { MyInfoModal } from '../components/MyInfoModal';
+import { PreJoinModal } from '../game/meeting/PreJoinModal';
+import { MeetingRoom } from '../game/meeting/MeetingRoom';
+import type { LocalUserChoices } from '@livekit/components-react';
 import '../game/office.css';
+
+const TOP_BAR_HEIGHT = 52;
 
 export default function OfficePage() {
   const { mapId } = useParams<{ mapId: string }>();
+  const { member, logout } = useMemberAuth();
+  const navigate = useNavigate();
+
+  // 로그인한 멤버 이름으로 프로필 자동 보장
   const profile = useMemo(() => {
     const p = loadProfile();
-    return p && p.nickname.trim() ? p : null;
-  }, [mapId]);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const { state, socket, messages, sendChat, retry, zoomStep, goRestroom, goMeeting } = useOfficeSession(mapId, profile, containerRef);
+    if (p && p.nickname.trim()) return p;
+    if (member) {
+      const generated = { nickname: member.username, appearance: DEFAULT_APPEARANCE };
+      saveProfile(generated);
+      return generated;
+    }
+    return null;
+  }, [member]);
 
-  const [sessionSeconds, setSessionSeconds] = useState(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { state, socket, socketRef, messages, sendChat, retry, zoomStep, admitMeeting, freezeInput, goRestroom, goMeeting, notifyDelivery } = useOfficeSession(mapId, profile, containerRef);
+  const { camera, mic, toggleMic, toggleCamera } = useMeetingMedia(state.selfZone, profile?.nickname ?? '');
+  const { status: roomStatus, errorMessage: roomError, participants, canPlayAudio, startAudio } = useMeetingRoom({
+    socket: socketRef.current,
+    selfZone: state.selfZone,
+    camera,
+    mic,
+  });
+
+  const sessionSecondsRef = useRef(0);
   const [sitCount, setSitCount] = useState(0);
   const [sitting, setSitting] = useState(false);
   const [coins, setCoins] = useState(0);
   const [claimedIds, setClaimedIds] = useState<QuestId[]>([]);
   const [questOpen, setQuestOpen] = useState(false);
+  const [myInfoOpen, setMyInfoOpen] = useState(false);
+  // QuestPanel 에 넘기는 snapshot — QuestPanel 이 열릴 때만 갱신, 1초 타이머가 OfficePage 를 다시 그리지 않음
+  const [questSnapshot, setQuestSnapshot] = useState({ sessionSeconds: 0, sitCount: 0 });
+
+  const handlePreJoin = useCallback((choices: LocalUserChoices) => {
+    setMeetingChoices(choices);
+    setPreJoinOpen(false);
+    admitMeeting();
+    freezeInput(true);
+  }, [admitMeeting, freezeInput]);
+
+  const handlePreJoinCancel = useCallback(() => {
+    setPreJoinOpen(false);
+    freezeInput(false);
+  }, [freezeInput]);
+
+  const handleMeetingLeave = useCallback(() => {
+    setMeetingChoices(null);
+    freezeInput(false);
+  }, [freezeInput]);
+
+  const handleMeetingClose = useCallback(() => {
+    setMeetingChoices(null);
+    freezeInput(false);
+  }, [freezeInput]);
 
   const { toasts, push: pushToast, dismiss } = useToast();
   const [modalOpen, setModalOpen] = useState(false);
   const [checklistOpen, setChecklistOpen] = useState(false);
+  const [preJoinOpen, setPreJoinOpen] = useState(false);
+  const [meetingChoices, setMeetingChoices] = useState<LocalUserChoices | null>(null);
+  const [announcementOpen, setAnnouncementOpen] = useState(false);
+  const [latestAnnouncement, setLatestAnnouncement] = useState<AnnouncementPayload | null>(null);
+
+  // meeting 경계 접촉 → PreJoin 팝업 열기 + Phaser 입력 동결
+  // selfZone === 'meeting' 이면 이미 입장한 상태이므로 팝업을 열지 않는다
+  const prevKnockRef = useRef(0);
+  useEffect(() => {
+    if (
+      state.meetingKnock > prevKnockRef.current &&
+      !preJoinOpen &&
+      !meetingChoices &&
+      state.selfZone !== 'meeting'
+    ) {
+      prevKnockRef.current = state.meetingKnock;
+      setPreJoinOpen(true);
+      freezeInput(true);
+    }
+  }, [state.meetingKnock, preJoinOpen, meetingChoices, state.selfZone, freezeInput]);
+
+  // meeting zone 이탈 시 허가 초기화
+  useEffect(() => {
+    if (state.selfZone !== 'meeting') {
+      setMeetingChoices(null);
+      prevKnockRef.current = state.meetingKnock;
+    }
+  // meetingKnock 변화는 여기서 무시
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.selfZone]);
+
+  // task:assigned → 내 할 일에 해당하면 배달 NPC 연출 + 토스트 + 체크리스트 오픈
+  useEffect(() => {
+    if (!socket || !state.selfId) return;
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const handler = (payload: any) => {
+      const myTasks = Array.isArray(payload.tasks)
+        ? payload.tasks.filter((t: { assignee_id?: string }) => t.assignee_id === state.selfId)
+        : [];
+      if (myTasks.length === 0) return;
+
+      const senderName: string = payload.authorName ?? '팀원';
+      notifyDelivery(senderName, myTasks.length);
+      pushToast(`📦 ${senderName}님이 업무 ${myTasks.length}개를 배정했습니다`, 'ok');
+      setChecklistOpen(true);
+    };
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (socket as any).on('task:assigned', handler);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return () => { (socket as any).off('task:assigned', handler); };
+  }, [socket, state.selfId, notifyDelivery, pushToast]);
+
+  // announcement 소켓 이벤트 → 배너 표시
+  useEffect(() => {
+    if (!socket) return;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const handler = (payload: AnnouncementPayload) => setLatestAnnouncement({ ...payload });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (socket as any).on('announcement', handler);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return () => { (socket as any).off('announcement', handler); };
+  }, [socket]);
 
   // 서버에서 wallet 데이터 로드
   useEffect(() => {
@@ -48,10 +170,10 @@ export default function OfficePage() {
     }).catch(() => {});
   }, []);
 
-  // 접속 시간 카운터 (ready 단계에서만 카운트)
+  // 접속 시간 카운터 — ref 에만 쌓아 OfficePage 재렌더 없음
   useEffect(() => {
     if (state.phase !== 'ready') return;
-    const id = setInterval(() => setSessionSeconds((n) => n + 1), 1000);
+    const id = setInterval(() => { sessionSecondsRef.current += 1; }, 1000);
     return () => clearInterval(id);
   }, [state.phase]);
 
@@ -78,14 +200,31 @@ export default function OfficePage() {
   }, []);
 
   if (!mapId) return <Navigate to="/" replace />;
-  if (!profile) return <Navigate to={`/join/${mapId}`} replace />;
+
+  const showPreview =
+    state.phase === 'ready' && (camera.status !== 'idle' || mic.status !== 'idle');
 
   return (
     <div className="office-root">
-      <div className="office-canvas" ref={containerRef} />
+      {/* 상단 메뉴바 — position:fixed, top:0 */}
+      {member && (
+        <TopMenuBar
+          member={member}
+          onMyInfo={() => setMyInfoOpen(true)}
+          onCustomize={() => navigate('/customize')}
+          onLogout={logout}
+        />
+      )}
+
+      {/* 캔버스 — 메뉴바 높이만큼 아래로 */}
+      <div
+        className="office-canvas"
+        ref={containerRef}
+        style={{ top: TOP_BAR_HEIGHT, bottom: 0, left: 0, right: 0 }}
+      />
 
       {state.phase === 'ready' && (
-        <div className="office-hud">
+        <div className="office-hud" style={{ top: TOP_BAR_HEIGHT }}>
           <div className="office-top">
             <StatusPanel mapName={state.mapName} connected={state.connected} zone={state.selfZone} />
             <SessionTimer />
@@ -95,18 +234,26 @@ export default function OfficePage() {
             <button type="button" className="office-place-btn" onClick={(e) => { (e.target as HTMLElement).blur(); goRestroom(); }}>화장실</button>
             <button type="button" className="office-place-btn" onClick={(e) => { (e.target as HTMLElement).blur(); goMeeting(); }}>회의실</button>
           </div>
-          {state.selfZone === 'meeting' && <MeetingBanner />}
+          {state.selfZone === 'meeting' && !preJoinOpen && (
+            <MeetingBanner
+              cameraStatus={camera.status}
+              micStatus={mic.status}
+              roomStatus={roomStatus}
+              roomError={roomError}
+            />
+          )}
           <SitHint zone={state.selfZone} sitting={sitting} />
           {questOpen && (
             <QuestPanel
-              sessionSeconds={sessionSeconds}
-              sitCount={sitCount}
+              sessionSeconds={questSnapshot.sessionSeconds}
+              sitCount={questSnapshot.sitCount}
               claimedIds={claimedIds}
               onCoinsChange={setCoins}
               onClaimedChange={setClaimedIds}
               onClose={() => setQuestOpen(false)}
             />
           )}
+          <AnnouncementBanner pending={latestAnnouncement} />
           <ChatPanel messages={messages} onSend={sendChat} />
 
           {checklistOpen && (
@@ -127,20 +274,74 @@ export default function OfficePage() {
             onZoomStep={zoomStep}
             coins={coins}
             questOpen={questOpen}
-            onQuestToggle={() => setQuestOpen((v) => !v)}
+            onQuestToggle={() => {
+              setQuestOpen((v) => {
+                if (!v) setQuestSnapshot({ sessionSeconds: sessionSecondsRef.current, sitCount });
+                return !v;
+              });
+            }}
             onInstructClick={() => setModalOpen(true)}
             onChecklistClick={() => setChecklistOpen((v) => !v)}
             checklistOpen={checklistOpen}
+            canAnnounce={member?.role === 'admin' || member?.role === 'lead'}
+            onAnnouncementClick={() => setAnnouncementOpen(true)}
           />
         </div>
+      )}
+      {showPreview && (
+        <CameraPreview
+          cameraStream={camera.stream}
+          cameraStatus={camera.status}
+          micStream={mic.stream}
+          micStatus={mic.status}
+          nickname={profile.nickname}
+          onToggleMic={toggleMic}
+          onToggleCamera={toggleCamera}
+        />
+      )}
+      {state.selfZone === 'meeting' && state.phase === 'ready' && (
+        <MeetingGrid
+          selfNickname={profile.nickname}
+          selfAppearance={profile.appearance}
+          selfStream={camera.stream}
+          selfMuted={mic.status === 'muted'}
+          selfSpeaking={false}
+          participants={participants}
+          players={state.players}
+          status={roomStatus}
+          errorMessage={roomError}
+          canPlayAudio={canPlayAudio}
+          onStartAudio={startAudio}
+        />
+      )}
+
+      {preJoinOpen && (
+        <PreJoinModal
+          nickname={profile.nickname}
+          onJoin={handlePreJoin}
+          onCancel={handlePreJoinCancel}
+        />
+      )}
+
+      {/* 회의실 LiveKit 오버레이 — admitted 후 zone=meeting 인 동안 표시 */}
+      {meetingChoices && state.selfZone === 'meeting' && (
+        <MeetingRoom
+          socket={socket}
+          active={true}
+          choices={meetingChoices}
+          onLeave={handleMeetingLeave}
+          onClose={handleMeetingClose}
+          onFreezeInput={freezeInput}
+          mapName={state.mapName}
+          players={state.players}
+          localNickname={profile.nickname}
+        />
       )}
 
       <SessionOverlay phase={state.phase} error={state.error} onRetry={retry} />
 
       {modalOpen && (
         <LeaderInstructionModal
-          authorId={state.selfId ?? 'unknown'}
-          members={[]}
           onClose={() => setModalOpen(false)}
           onAssigned={() => {}}
           pushToast={pushToast}
@@ -148,6 +349,17 @@ export default function OfficePage() {
       )}
 
       <ToastStack toasts={toasts} onDismiss={dismiss} />
+
+      {announcementOpen && (
+        <AnnouncementModal
+          onClose={() => setAnnouncementOpen(false)}
+          pushToast={pushToast}
+        />
+      )}
+
+      {myInfoOpen && member && (
+        <MyInfoModal member={member} onClose={() => setMyInfoOpen(false)} />
+      )}
     </div>
   );
 }

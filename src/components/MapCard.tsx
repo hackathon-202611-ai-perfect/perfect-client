@@ -27,7 +27,7 @@ export default function MapCard({ map, deleting, onDelete }: Props) {
         {map.width} × {map.height}칸 · 수정 {formatDate(map.updatedAt)}
       </p>
       <div className="map-card-actions">
-        <Link className="btn btn-primary btn-sm" to={`/join/${map.id}`}>입장</Link>
+        <Link className="btn btn-primary btn-sm" to={`/office/${map.id}`}>입장</Link>
         <Link className="btn btn-sm" to={`/editor/${map.id}`}>편집</Link>
         <button type="button" className="btn btn-sm btn-danger-ghost" disabled={deleting} onClick={() => onDelete(map)}>
           {deleting ? '삭제 중…' : '삭제'}
