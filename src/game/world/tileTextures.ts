@@ -106,11 +106,6 @@ function drawDesk(ctx: CanvasRenderingContext2D, x: number, y: number, s: number
   // 키보드
   ctx.fillStyle = C.keyboard;
   ctx.fillRect(x + 10 * p, y + 13 * p, 12 * p, 3 * p);
-  // 의자 (아래쪽 가장자리, 앉는 자리 방향)
-  ctx.fillStyle = C.chairSeat;
-  ctx.fillRect(x + 11 * p, y + 23 * p, 10 * p, 5 * p);
-  ctx.fillStyle = C.chairBack;
-  ctx.fillRect(x + 10 * p, y + 28 * p, 12 * p, 3 * p);
   ctx.restore();
 }
 
