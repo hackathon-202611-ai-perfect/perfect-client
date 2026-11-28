@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type Phaser from 'phaser';
 import type { PlayerState, Profile, ZoneKind } from '@office/shared';
+import type { OfficeSocket } from './net/socket';
 import { Bus } from './bus';
 import { ZOOM_DEFAULT } from './constants';
 import { createGame } from './createGame';
@@ -41,6 +42,7 @@ export function useOfficeSession(
   const [state, setState] = useState<OfficeSessionState>(INITIAL);
   const [attempt, setAttempt] = useState(0);
   const busRef = useRef<Bus | null>(null);
+  const socketRef = useRef<OfficeSocket | null>(null);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -54,6 +56,7 @@ export function useOfficeSession(
     const bus = new Bus();
     busRef.current = bus;
     const socket = createSocket();
+    socketRef.current = socket;
     const patch = (p: Partial<OfficeSessionState> | ((s: OfficeSessionState) => Partial<OfficeSessionState>)) =>
       !cancelled && !ended && setState((s) => ({ ...s, ...(typeof p === 'function' ? p(s) : p) }));
     const fail = (error: string) => patch({ phase: 'error', error });
@@ -129,11 +132,13 @@ export function useOfficeSession(
       socket.disconnect();
       game?.destroy(true);
       game = null;
+      socketRef.current = null;
     };
   }, [mapId, profile, containerRef, attempt]);
 
   return {
     state,
+    socket: socketRef.current,
     retry: () => setAttempt((n) => n + 1),
     zoomStep: (d: number) => busRef.current?.emit('zoom:step', d),
   };
