@@ -8,6 +8,7 @@ import type { QuestId } from '../lib/quests';
 import { useOfficeSession } from '../game/useOfficeSession';
 import { useMeetingMedia } from '../game/media/useMeetingMedia';
 import { useMeetingRoom } from '../game/media/useMeetingRoom';
+import { useScreenCapture } from '../game/screen/useScreenCapture';
 import { StatusPanel } from '../game/hud/StatusPanel';
 import { SessionTimer } from '../game/hud/SessionTimer';
 import { PlayerList } from '../game/hud/PlayerList';
@@ -65,6 +66,8 @@ export default function OfficePage() {
   const sessionSecondsRef = useRef(0);
   const [sitCount, setSitCount] = useState(0);
   const [sitting, setSitting] = useState(false);
+  // 착석 중에만 화면을 캡처해 AI 활동 분석용으로 전송
+  useScreenCapture(sitting, socketRef);
   const [coins, setCoins] = useState(0);
   const [claimedIds, setClaimedIds] = useState<QuestId[]>([]);
   const [questOpen, setQuestOpen] = useState(false);

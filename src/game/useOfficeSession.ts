@@ -123,6 +123,9 @@ export function useOfficeSession(
     socket.on('player:zone', ({ id, zone }) =>
       editPlayers((ps) => void (ps[id] && (ps[id] = { ...ps[id], zone }))),
     );
+    socket.on('player:activity', ({ id, activity }) =>
+      editPlayers((ps) => void (ps[id] && (ps[id] = { ...ps[id], activity: activity ?? undefined }))),
+    );
     socket.on('map:updated', (map) => patch({ mapName: map.name }));
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (socket as any).on('chat:message', (msg: ChatMessage) => !cancelled && !ended && setMessages((prev) => [...prev, msg]));
