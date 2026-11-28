@@ -5,12 +5,16 @@ import { loadProfile } from '../lib/profile';
 import { walletApi, type WalletData } from '../lib/walletApi';
 import type { QuestId } from '../lib/quests';
 import { useOfficeSession } from '../game/useOfficeSession';
+import { useMeetingMedia } from '../game/media/useMeetingMedia';
+import { useMeetingRoom } from '../game/media/useMeetingRoom';
 import { StatusPanel } from '../game/hud/StatusPanel';
 import { SessionTimer } from '../game/hud/SessionTimer';
 import { PlayerList } from '../game/hud/PlayerList';
 import { ChatPanel } from '../game/hud/ChatPanel';
 import { BottomBar } from '../game/hud/BottomBar';
 import { MeetingBanner } from '../game/hud/MeetingBanner';
+import { MeetingGrid } from '../game/hud/MeetingGrid';
+import { CameraPreview } from '../game/hud/CameraPreview';
 import { SessionOverlay } from '../game/hud/SessionOverlay';
 import { QuestPanel } from '../game/hud/QuestPanel';
 import { SitHint } from '../game/hud/SitHint';
@@ -30,7 +34,14 @@ export default function OfficePage() {
     return p && p.nickname.trim() ? p : null;
   }, [mapId]);
   const containerRef = useRef<HTMLDivElement>(null);
-  const { state, socket, messages, sendChat, retry, zoomStep, admitMeeting, freezeInput, goRestroom } = useOfficeSession(mapId, profile, containerRef);
+  const { state, socket, socketRef, messages, sendChat, retry, zoomStep, admitMeeting, freezeInput, goRestroom, goMeeting } = useOfficeSession(mapId, profile, containerRef);
+  const { camera, mic, toggleMic, toggleCamera } = useMeetingMedia(state.selfZone, profile?.nickname ?? '');
+  const { status: roomStatus, errorMessage: roomError, participants, canPlayAudio, startAudio } = useMeetingRoom({
+    socket: socketRef.current,
+    selfZone: state.selfZone,
+    camera,
+    mic,
+  });
 
   const sessionSecondsRef = useRef(0);
   const [sitCount, setSitCount] = useState(0);
@@ -137,6 +148,9 @@ export default function OfficePage() {
   if (!mapId) return <Navigate to="/" replace />;
   if (!profile) return <Navigate to={`/join/${mapId}`} replace />;
 
+  const showPreview =
+    state.phase === 'ready' && (camera.status !== 'idle' || mic.status !== 'idle');
+
   return (
     <div className="office-root">
       <div className="office-canvas" ref={containerRef} />
@@ -148,22 +162,17 @@ export default function OfficePage() {
             <SessionTimer />
             <PlayerList players={state.players} selfId={state.selfId} selfZone={state.selfZone} />
           </div>
-          <button
-            type="button"
-            className="office-restroom-btn office-restroom-btn--left"
-            onClick={goRestroom}
-          >
-            화장실
-          </button>
-          <button
-            type="button"
-            className="office-restroom-btn office-restroom-btn--right"
-            onClick={goRestroom}
-          >
-            화장실
-          </button>
+          <div className="office-place-panel">
+            <button type="button" className="office-place-btn" onClick={goRestroom}>화장실</button>
+            <button type="button" className="office-place-btn" onClick={goMeeting}>회의실</button>
+          </div>
           {state.selfZone === 'meeting' && !preJoinOpen && (
-            <MeetingBanner onJoinClick={() => { setPreJoinOpen(true); freezeInput(true); }} />
+            <MeetingBanner
+              cameraStatus={camera.status}
+              micStatus={mic.status}
+              roomStatus={roomStatus}
+              roomError={roomError}
+            />
           )}
           <SitHint zone={state.selfZone} sitting={sitting} />
           {questOpen && (
@@ -207,6 +216,32 @@ export default function OfficePage() {
             checklistOpen={checklistOpen}
           />
         </div>
+      )}
+      {showPreview && (
+        <CameraPreview
+          cameraStream={camera.stream}
+          cameraStatus={camera.status}
+          micStream={mic.stream}
+          micStatus={mic.status}
+          nickname={profile.nickname}
+          onToggleMic={toggleMic}
+          onToggleCamera={toggleCamera}
+        />
+      )}
+      {state.selfZone === 'meeting' && state.phase === 'ready' && (
+        <MeetingGrid
+          selfNickname={profile.nickname}
+          selfAppearance={profile.appearance}
+          selfStream={camera.stream}
+          selfMuted={mic.status === 'muted'}
+          selfSpeaking={false}
+          participants={participants}
+          players={state.players}
+          status={roomStatus}
+          errorMessage={roomError}
+          canPlayAudio={canPlayAudio}
+          onStartAudio={startAudio}
+        />
       )}
 
       {preJoinOpen && (

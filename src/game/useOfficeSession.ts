@@ -143,6 +143,7 @@ export function useOfficeSession(
       if (socketRef.current === socket) socketRef.current = null;
       if (socket.connected) socket.emit('room:leave');
       socket.removeAllListeners();
+      socketRef.current = null;
       socket.disconnect();
       game?.destroy(true);
       game = null;
@@ -153,6 +154,7 @@ export function useOfficeSession(
   return {
     state,
     socket: socketRef.current,
+    socketRef,
     messages,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     sendChat: (content: string) => (socketRef.current as any)?.emit('chat:send', { content }),
@@ -163,5 +165,6 @@ export function useOfficeSession(
     /** PreJoin 열림/닫힘 → Phaser 키보드 동결/해제 */
     freezeInput: (freeze: boolean) => busRef.current?.emit('input:freeze', freeze),
     goRestroom: () => busRef.current?.emit('go:restroom', undefined as never),
+    goMeeting: () => busRef.current?.emit('go:meeting', undefined as never),
   };
 }
