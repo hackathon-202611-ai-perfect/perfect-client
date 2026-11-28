@@ -94,6 +94,92 @@
 .office-bottom > .office-hint { pointer-events: none; }
 .office-overlay__muted { color: var(--muted, #9aa0bd); margin: 0 0 16px; }
 
+/* 세션 타이머 */
+.office-timer {
+  display: flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: 13px;
+  color: var(--muted, #9aa0bd); white-space: nowrap;
+}
+.office-timer__icon { font-size: 14px; }
+.office-timer__time { font-variant-numeric: tabular-nums; letter-spacing: 0.03em; color: var(--text, #e8eaf4); }
+
+/* 코인 배지 (하단바) */
+.office-coins-badge {
+  font-size: 13px; color: #ffd080; font-weight: 600; padding: 0 4px;
+  white-space: nowrap;
+}
+
+/* 퀘스트 버튼 활성 상태 */
+.office-btn--quest { color: #ffd080; border-color: rgba(255, 208, 128, 0.3); }
+.office-btn--quest.is-active { background: rgba(255, 208, 128, 0.15); border-color: #ffd080; }
+
+/* 앉기 힌트 */
+.sit-hint {
+  position: absolute; bottom: 90px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px;
+  background: rgba(24, 28, 46, 0.92); border: 1px solid var(--line, #2e3555);
+  backdrop-filter: blur(6px); font-size: 13px; color: var(--text, #e8eaf4);
+  animation: sit-hint-in 0.2s ease; pointer-events: none;
+}
+.sit-hint kbd {
+  background: var(--panel-2, #222842); border: 1px solid var(--line, #2e3555);
+  border-radius: 4px; padding: 2px 6px; font-family: inherit; font-size: 12px;
+  color: #ffd080;
+}
+@keyframes sit-hint-in { from { opacity: 0; transform: translateX(-50%) translateY(6px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+/* 퀘스트 패널 */
+.quest-panel {
+  position: absolute; bottom: 90px; right: 12px;
+  width: 320px; max-width: calc(100vw - 24px);
+  display: flex; flex-direction: column; overflow: hidden;
+  animation: quest-panel-in 0.18s ease;
+}
+@keyframes quest-panel-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.quest-panel__header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px; border-bottom: 1px solid var(--line, #2e3555);
+}
+.quest-panel__title { font-weight: 700; font-size: 14px; color: #ffd080; }
+.quest-panel__close {
+  background: none; border: none; color: var(--muted, #9aa0bd); cursor: pointer;
+  font-size: 14px; padding: 2px 4px; border-radius: 4px; line-height: 1;
+}
+.quest-panel__close:hover { color: var(--text, #e8eaf4); }
+
+.quest-toast {
+  padding: 8px 14px; background: rgba(60, 207, 145, 0.18); color: #8ff0c4;
+  font-size: 13px; text-align: center; border-bottom: 1px solid rgba(60, 207, 145, 0.2);
+}
+
+.quest-list { list-style: none; margin: 0; padding: 6px; display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow-y: auto; }
+
+.quest-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 10px; border-radius: 8px; background: var(--panel-2, #222842);
+  transition: background 0.15s;
+}
+.quest-item.complete { background: rgba(255, 208, 128, 0.07); }
+.quest-item.claimed { opacity: 0.5; }
+
+.quest-item__info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.quest-item__label { font-size: 13px; font-weight: 600; }
+.quest-item__desc { font-size: 11px; color: var(--muted, #9aa0bd); }
+.quest-item__progress { font-size: 11px; color: #9aa0bd; font-variant-numeric: tabular-nums; }
+
+.quest-item__right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.quest-item__reward { font-size: 12px; font-weight: 700; color: #ffd080; }
+.quest-item__done { font-size: 11px; color: var(--ok, #3ccf91); }
+.quest-item__claim {
+  font-size: 12px; padding: 4px 10px; border-radius: 6px; border: 1px solid;
+  cursor: pointer; white-space: nowrap;
+  background: var(--accent, #6c8cff); border-color: transparent; color: #fff;
+}
+.quest-item__claim:disabled {
+  background: var(--panel-2, #222842); border-color: var(--line, #2e3555);
+  color: var(--muted, #9aa0bd); cursor: default;
+}
+
 /* 채팅 */
 .office-chat-toggle { display: flex; align-items: center; gap: 6px; padding: 8px 14px; cursor: pointer; font-size: 14px; align-self: flex-start; }
 .office-chat-badge { background: var(--danger, #ff5c7a); color: #fff; font-size: 11px; padding: 1px 6px; border-radius: 999px; min-width: 18px; text-align: center; }
