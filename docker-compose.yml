@@ -6,3 +6,9 @@ services:
     ports:
       - "80:80"
     restart: unless-stopped
+    networks:
+      - perfect-server_default
+
+networks:
+  perfect-server_default:
+    external: true
