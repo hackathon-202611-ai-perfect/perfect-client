@@ -281,16 +281,16 @@ kbd {
   display: flex; flex-direction: column; align-items: center;
   padding: 10px 6px; border-radius: var(--radius-sm);
   background: var(--panel-2); border: 1px solid var(--line);
-  transition: border-color 0.15s; min-height: 120px;
-  justify-content: space-between;
+  transition: border-color 0.15s; min-height: 140px;
+  justify-content: flex-start; gap: 4px;
 }
 .shop-item.owned { border-color: var(--ok); background: rgba(60, 207, 145, 0.07); }
-.shop-item-label { font-size: 11px; color: var(--muted); text-align: center; font-weight: 500; margin-bottom: 4px; }
-.shop-item-preview { width: 64px; height: 48px; display: grid; place-items: center; flex-shrink: 0; }
+.shop-item-label { font-size: 11px; color: var(--muted); text-align: center; font-weight: 500; }
+.shop-item-preview { width: 64px; height: 72px; display: grid; place-items: center; flex-shrink: 0; overflow: hidden; }
 .shop-item-buy {
   height: 24px; padding: 0 10px; border-radius: 6px; font-size: 11px; font-weight: 600;
   background: var(--grad); border: none; color: #fff; cursor: pointer;
-  transition: filter 0.15s; margin-top: 6px; white-space: nowrap;
+  transition: filter 0.15s; margin-top: auto; white-space: nowrap;
 }
 .shop-item-buy:hover:not(:disabled) { filter: brightness(1.15); }
 .shop-item-buy:disabled { opacity: 0.4; cursor: not-allowed; }
