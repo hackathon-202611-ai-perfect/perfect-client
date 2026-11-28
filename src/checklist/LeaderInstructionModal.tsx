@@ -1,6 +1,6 @@
 // 리더용 업무 전송 모달 v3: 1단계 직접 입력 폼
 import { useEffect, useRef, useState } from 'react';
-import { assignTasks, fetchMembers } from './api';
+import { assignTasks, fetchMembers, uploadTaskFile } from './api';
 import type { Member, Priority, TaskDraft } from './types';
 import type { ToastPush } from './useToast';
 import { useMemberAuth } from './AuthContext';
@@ -79,7 +79,11 @@ export function LeaderInstructionModal({ onClose, onAssigned, pushToast }: Props
 
     setSubmitting(true);
     try {
-      await assignTasks(title.trim(), [draft]);
+      const result = await assignTasks(title.trim(), [draft]);
+      // 파일이 있으면 instruction_id 디렉터리에 업로드
+      if (files.length > 0) {
+        await Promise.all(files.map((f) => uploadTaskFile(result.instruction_id, f)));
+      }
       pushToast('업무가 전송되었습니다', 'ok');
       onAssigned();
       onClose();
