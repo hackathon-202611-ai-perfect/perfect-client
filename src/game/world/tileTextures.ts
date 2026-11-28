@@ -27,6 +27,8 @@ const C = {
   leafLight: '#5cc27a',
   spawnRing: '#3ccf91',
   shadow: 'rgba(0,0,0,0.18)',
+  partition: '#8893b0',
+  partitionDark: '#5c6480',
 } as const;
 
 /** 주변 정보(벽 높이감) + 회전 */
@@ -142,6 +144,31 @@ function drawSpawn(ctx: CanvasRenderingContext2D, x: number, y: number, s: numbe
   ctx.fillRect(x + s / 2 - 1, y + s / 2 - 1, 2, 2);
 }
 
+function drawPartitionCross(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  const p = s / 16;
+  ctx.fillStyle = C.partition;
+  ctx.fillRect(x + 7 * p, y, 2 * p, s);
+  ctx.fillRect(x, y + 7 * p, s, 2 * p);
+  ctx.fillStyle = C.partitionDark;
+  ctx.fillRect(x + 7 * p, y, p, s);
+  ctx.fillRect(x, y + 7 * p, s, p);
+}
+
+function drawPartitionLine(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, rotation: Rotation) {
+  const p = s / 16;
+  ctx.save();
+  if (rotation === 1 || rotation === 3) {
+    ctx.translate(x + s / 2, y + s / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.translate(-(x + s / 2), -(y + s / 2));
+  }
+  ctx.fillStyle = C.partition;
+  ctx.fillRect(x, y + 7 * p, s, 2 * p);
+  ctx.fillStyle = C.partitionDark;
+  ctx.fillRect(x, y + 7 * p, s, p);
+  ctx.restore();
+}
+
 /** 셀 하나를 (x, y) 픽셀 위치에 그린다. gx/gy 는 격자 좌표(체크 무늬용) */
 export function drawTile(
   ctx: CanvasRenderingContext2D,
@@ -165,10 +192,11 @@ export function drawTile(
       drawMeeting(ctx, x, y, s, gx, gy);
       return;
     default:
-      // floor / desk / plant / spawn 은 바닥 위에 그린다
       drawFloor(ctx, x, y, s, gx, gy);
       if (kind === 'desk') drawDesk(ctx, x, y, s, n.rotation);
       else if (kind === 'plant') drawPlant(ctx, x, y, s);
       else if (kind === 'spawn') drawSpawn(ctx, x, y, s);
+      else if (kind === 'partition_cross') drawPartitionCross(ctx, x, y, s);
+      else if (kind === 'partition_line') drawPartitionLine(ctx, x, y, s, n.rotation);
   }
 }
