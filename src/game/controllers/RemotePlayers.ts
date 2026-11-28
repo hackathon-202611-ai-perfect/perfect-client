@@ -26,6 +26,7 @@ export class RemotePlayers {
     });
     avatar.setMotion(p.dir, p.moving);
     if (p.sit) this.applySit(avatar, p.sit);
+    avatar.setActivity(p.activity?.label ?? null);
     this.players.set(p.id, { avatar, tx: p.x, ty: p.y });
   }
 
@@ -39,6 +40,10 @@ export class RemotePlayers {
 
   setZone(id: string, zone: ZoneKind): void {
     this.players.get(id)?.avatar.setZone(zone);
+  }
+
+  setActivity(id: string, label: string | null): void {
+    this.players.get(id)?.avatar.setActivity(label);
   }
 
   setSit(id: string, sit: SitInfo | null): void {

@@ -11,6 +11,7 @@ const EditorPage = lazy(() => import('./pages/EditorPage'));
 const JoinPage = lazy(() => import('./pages/JoinPage'));
 const OfficePage = lazy(() => import('./pages/OfficePage'));
 const CustomizePage = lazy(() => import('./pages/CustomizePage'));
+const ReportsPage = lazy(() => import('./pages/ReportsPage'));
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -25,6 +26,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               <Route path="/join/:mapId" element={<JoinPage />} />
               <Route path="/customize" element={<CustomizePage />} />
               <Route path="/office/:mapId" element={<OfficePage />} />
+              <Route path="/reports" element={<ReportsPage />} />
             </Routes>
           </Suspense>
         </AuthGuard>

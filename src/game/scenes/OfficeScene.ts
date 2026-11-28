@@ -39,6 +39,7 @@ export class OfficeScene extends Phaser.Scene {
     this.local = new LocalPlayer(this, session.self, socket, bus, () => this.map);
     this.applyMap(session.map);
     session.players.forEach((p) => p.id !== session.self.id && this.remotes.add(p));
+    this.local.avatar.setActivity(session.self.activity?.label ?? null);
 
     const cam = this.cameras.main;
     cam.setRoundPixels(true);
@@ -85,6 +86,11 @@ export class OfficeScene extends Phaser.Scene {
     on('player:zone', ({ id, zone }) => !isMe(id) && this.remotes.setZone(id, zone));
     on('player:sit', ({ id, sit }) => !isMe(id) && this.remotes.setSit(id, sit));
     on('player:left', ({ id }) => this.remotes.remove(id));
+    on('player:activity', ({ id, activity }) => {
+      const label = activity?.label ?? null;
+      if (isMe(id)) this.local.avatar.setActivity(label);
+      else this.remotes.setActivity(id, label);
+    });
     on('map:updated', (map) => {
       this.applyMap(map);
       if (this.local.isStuck()) {
@@ -128,6 +134,7 @@ export class OfficeScene extends Phaser.Scene {
         this.remotes.clear();
         s.players.forEach((p) => p.id !== s.self.id && this.remotes.add(p));
         this.local.teleport(s.self.x, s.self.y);
+        this.local.avatar.setActivity(s.self.activity?.label ?? null);
         this.local.resyncZone();
         bus.emit('input:freeze', false);
       }),
