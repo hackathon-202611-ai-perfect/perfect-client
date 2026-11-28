@@ -124,8 +124,8 @@ export default function CustomizePage() {
           <div style={{
             background: 'rgba(13,16,40,0.97)',
             border: '1px solid rgba(255,255,255,0.1)',
-            borderRadius: 18, padding: '32px 36px',
-            textAlign: 'center', maxWidth: 360, width: '100%',
+            borderRadius: 18, padding: '32px 40px',
+            textAlign: 'center', maxWidth: 400, width: '100%',
             boxShadow: '0 24px 64px rgba(0,0,0,0.6)',
           }}>
             <div style={{ fontSize: 44, marginBottom: 12 }}>✅</div>
@@ -135,14 +135,15 @@ export default function CustomizePage() {
             <p style={{ fontSize: 13, color: '#6b7399', margin: '0 0 24px' }}>
               아바타와 닉네임이 저장되었습니다.
             </p>
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'stretch' }}>
               <button
                 type="button"
                 onClick={() => navigate('/')}
                 style={{
-                  padding: '10px 18px', borderRadius: 10, border: 'none',
+                  padding: '11px 20px', borderRadius: 10, border: 'none',
                   background: 'linear-gradient(135deg,#6c8cff,#a78bfa)',
-                  color: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer',
+                  color: '#fff', fontWeight: 700, fontSize: 14, cursor: 'pointer',
+                  whiteSpace: 'nowrap', wordBreak: 'keep-all',
                 }}
               >
                 홈화면으로 돌아가기
@@ -151,10 +152,11 @@ export default function CustomizePage() {
                 type="button"
                 onClick={() => setSaved(false)}
                 style={{
-                  padding: '10px 18px', borderRadius: 10,
+                  padding: '11px 20px', borderRadius: 10,
                   border: '1px solid rgba(255,255,255,0.15)',
                   background: 'rgba(255,255,255,0.05)',
-                  color: '#a0a8cc', fontWeight: 700, fontSize: 13, cursor: 'pointer',
+                  color: '#a0a8cc', fontWeight: 700, fontSize: 14, cursor: 'pointer',
+                  whiteSpace: 'nowrap', wordBreak: 'keep-all',
                 }}
               >
                 추가로 수정하기

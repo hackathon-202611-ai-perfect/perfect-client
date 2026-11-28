@@ -12,6 +12,7 @@ interface AuthContextValue extends AuthState {
   login: (username: string, password: string) => Promise<MemberUser>;
   signup: (body: { username: string; password: string; passwordConfirm: string; team_id: string; role: string }) => Promise<MemberUser>;
   changePassword: (currentPassword: string, newPassword: string, newPasswordConfirm: string) => Promise<void>;
+  updateProfile: (team_id: string, role: string) => Promise<MemberUser>;
   logout: () => void;
 }
 
@@ -50,13 +51,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await memberApi.changePassword({ currentPassword, newPassword, newPasswordConfirm });
   }, []);
 
+  const updateProfile = useCallback(async (team_id: string, role: string): Promise<MemberUser> => {
+    const { member, token } = await memberApi.updateProfile({ team_id, role });
+    try { localStorage.setItem(MEMBER_TOKEN_KEY, token); } catch { /* ignore */ }
+    setState((prev) => ({ ...prev, member }));
+    return member;
+  }, []);
+
   const logout = useCallback(() => {
     try { localStorage.removeItem(MEMBER_TOKEN_KEY); } catch { /* ignore */ }
     setState({ member: null, loading: false });
   }, []);
 
   return (
-    <AuthContext.Provider value={{ ...state, login, signup, changePassword, logout }}>
+    <AuthContext.Provider value={{ ...state, login, signup, changePassword, updateProfile, logout }}>
       {children}
     </AuthContext.Provider>
   );

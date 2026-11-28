@@ -90,4 +90,6 @@ export const memberApi = {
   me: () => memberReq<{ member: MemberUser }>('/api/auth/member/me'),
   changePassword: (body: { currentPassword: string; newPassword: string; newPasswordConfirm: string }) =>
     memberReq<{ ok: boolean }>('/api/auth/member/password', { method: 'PATCH', body: JSON.stringify(body) }),
+  updateProfile: (body: { team_id: string; role: string }) =>
+    memberReq<{ member: MemberUser; token: string }>('/api/auth/member/profile', { method: 'PATCH', body: JSON.stringify(body) }),
 };
