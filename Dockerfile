@@ -1,12 +1,9 @@
 FROM node:22-alpine AS build
 
-WORKDIR /workspace
-
-COPY shared/ ./shared/
-
-WORKDIR /workspace/client
+WORKDIR /app
 
 COPY package.json package-lock.json ./
+COPY shared/ ./shared/
 
 RUN npm ci --ignore-scripts
 
@@ -17,7 +14,7 @@ RUN npm run build
 
 FROM nginx:alpine
 
-COPY --from=build /workspace/client/dist /usr/share/nginx/html
+COPY --from=build /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80
