@@ -1,13 +1,17 @@
 // /office/:mapId — 프로필 확인 후 Phaser 오피스에 접속하고 HUD 를 캔버스 위에 띄운다.
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { loadProfile } from '../lib/profile';
+import { getCoins } from '../lib/wallet';
 import { useOfficeSession } from '../game/useOfficeSession';
 import { StatusPanel } from '../game/hud/StatusPanel';
+import { SessionTimer } from '../game/hud/SessionTimer';
 import { PlayerList } from '../game/hud/PlayerList';
 import { BottomBar } from '../game/hud/BottomBar';
 import { MeetingBanner } from '../game/hud/MeetingBanner';
 import { SessionOverlay } from '../game/hud/SessionOverlay';
+import { QuestPanel } from '../game/hud/QuestPanel';
+import { SitHint } from '../game/hud/SitHint';
 import '../game/office.css';
 
 export default function OfficePage() {
@@ -19,6 +23,31 @@ export default function OfficePage() {
   const containerRef = useRef<HTMLDivElement>(null);
   const { state, retry, zoomStep } = useOfficeSession(mapId, profile, containerRef);
 
+  const [sessionSeconds, setSessionSeconds] = useState(0);
+  const [sitCount, setSitCount] = useState(0);
+  const [sitting, setSitting] = useState(false);
+  const [coins, setCoins] = useState(() => getCoins());
+  const [questOpen, setQuestOpen] = useState(false);
+
+  // 접속 시간 카운터 (ready 단계에서만 카운트)
+  useEffect(() => {
+    if (state.phase !== 'ready') return;
+    const id = setInterval(() => setSessionSeconds((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, [state.phase]);
+
+  // 버스에서 앉기 이벤트 수신 — useOfficeSession 버스는 외부로 노출되지 않으므로
+  // bus 이벤트 대신 커스텀 DOM 이벤트로 Phaser → React 연결
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const isSitting = (e as CustomEvent<boolean>).detail;
+      setSitting(isSitting);
+      if (isSitting) setSitCount((n) => n + 1);
+    };
+    window.addEventListener('office:sit', handler);
+    return () => window.removeEventListener('office:sit', handler);
+  }, []);
+
   if (!mapId) return <Navigate to="/" replace />;
   if (!profile) return <Navigate to={`/join/${mapId}`} replace />;
 
@@ -29,10 +58,27 @@ export default function OfficePage() {
         <div className="office-hud">
           <div className="office-top">
             <StatusPanel mapName={state.mapName} connected={state.connected} zone={state.selfZone} />
+            <SessionTimer />
             <PlayerList players={state.players} selfId={state.selfId} selfZone={state.selfZone} />
           </div>
           {state.selfZone === 'meeting' && <MeetingBanner />}
-          <BottomBar mapId={mapId} zoom={state.zoom} onZoomStep={zoomStep} />
+          <SitHint zone={state.selfZone} sitting={sitting} />
+          {questOpen && (
+            <QuestPanel
+              sessionSeconds={sessionSeconds}
+              sitCount={sitCount}
+              onCoinsChange={setCoins}
+              onClose={() => setQuestOpen(false)}
+            />
+          )}
+          <BottomBar
+            mapId={mapId}
+            zoom={state.zoom}
+            onZoomStep={zoomStep}
+            coins={coins}
+            questOpen={questOpen}
+            onQuestToggle={() => setQuestOpen((v) => !v)}
+          />
         </div>
       )}
       <SessionOverlay phase={state.phase} error={state.error} onRetry={retry} />
