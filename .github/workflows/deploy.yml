@@ -64,25 +64,25 @@ jobs:
 
       - name: Deploy via SSH
         run: |
-          ssh -i ~/.ssh/deploy_key -o ConnectTimeout=30 -o StrictHostKeyChecking=no hp657@100.65.13.101 << 'SCRIPT'
+          ssh -i ~/.ssh/deploy_key -o ConnectTimeout=30 -o StrictHostKeyChecking=no hp657@100.65.13.101 << SCRIPT
             mkdir -p ~/hackathon
             cd ~/hackathon
 
             cat > docker-compose.client.yml << 'COMPOSE'
-            services:
-              client:
-                image: ghcr.io/hackathon-202611-ai-perfect/perfect-client:latest
-                ports:
-                  - "80:80"
-                restart: unless-stopped
-                networks:
-                  - office
+          services:
+            client:
+              image: ghcr.io/hackathon-202611-ai-perfect/perfect-client:latest
+              ports:
+                - "80:80"
+              restart: unless-stopped
+              networks:
+                - office
 
-            networks:
-              office:
-                name: office-network
-                external: true
-            COMPOSE
+          networks:
+            office:
+              name: office-network
+              external: true
+          COMPOSE
 
             echo "$DEPLOY_TOKEN" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
             docker compose -f docker-compose.client.yml pull client
