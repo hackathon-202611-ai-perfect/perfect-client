@@ -74,8 +74,8 @@ function chairPixelPos(px: number, py: number, p: number, rotation: Rotation) {
       };
     case 1:
       return {
-        seatX: px + 21 * p, seatY: py + 8 * p, seatW: 7 * p, seatH: 16 * p,
-        backX: px + 28 * p, backY: py + 7 * p, backW: 4 * p, backH: 18 * p,
+        seatX: px + 4 * p, seatY: py + 8 * p, seatW: 7 * p, seatH: 16 * p,
+        backX: px + 0 * p, backY: py + 7 * p, backW: 4 * p, backH: 18 * p,
       };
     case 2:
       return {
@@ -84,8 +84,8 @@ function chairPixelPos(px: number, py: number, p: number, rotation: Rotation) {
       };
     case 3:
       return {
-        seatX: px + 4 * p, seatY: py + 8 * p, seatW: 7 * p, seatH: 16 * p,
-        backX: px + 0 * p, backY: py + 7 * p, backW: 4 * p, backH: 18 * p,
+        seatX: px + 21 * p, seatY: py + 8 * p, seatW: 7 * p, seatH: 16 * p,
+        backX: px + 28 * p, backY: py + 7 * p, backW: 4 * p, backH: 18 * p,
       };
   }
 }
