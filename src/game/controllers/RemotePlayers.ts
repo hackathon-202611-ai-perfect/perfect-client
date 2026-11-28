@@ -1,6 +1,6 @@
 // 다른 접속자들: 받은 위치로 부드럽게 보간(lerp)하고 moving 플래그로 걷기 애니메이션.
 import Phaser from 'phaser';
-import type { MovedPayload, PlayerState, ZoneKind } from '@office/shared';
+import type { MovedPayload, PlayerState, SitInfo, ZoneKind } from '@office/shared';
 import { REMOTE_LERP_RATE, REMOTE_SNAP_DIST } from '../constants';
 import { Avatar } from '../entities/Avatar';
 
@@ -16,7 +16,7 @@ export class RemotePlayers {
   constructor(private scene: Phaser.Scene) {}
 
   add(p: PlayerState): void {
-    this.remove(p.id); // 같은 id 로 다시 들어오면 교체
+    this.remove(p.id);
     const avatar = new Avatar(this.scene, p.x, p.y, {
       nickname: p.nickname,
       appearance: p.appearance,
@@ -25,6 +25,7 @@ export class RemotePlayers {
       isSelf: false,
     });
     avatar.setMotion(p.dir, p.moving);
+    if (p.sit) this.applySit(avatar, p.sit);
     this.players.set(p.id, { avatar, tx: p.x, ty: p.y });
   }
 
@@ -38,6 +39,22 @@ export class RemotePlayers {
 
   setZone(id: string, zone: ZoneKind): void {
     this.players.get(id)?.avatar.setZone(zone);
+  }
+
+  setSit(id: string, sit: SitInfo | null): void {
+    const r = this.players.get(id);
+    if (!r) return;
+    if (sit) {
+      this.applySit(r.avatar, sit);
+    } else {
+      r.avatar.setSitting(false);
+    }
+  }
+
+  private applySit(avatar: Avatar, sit: SitInfo): void {
+    avatar.setMotion(sit.dir, false);
+    avatar.setSitting(true);
+    avatar.setFoot(sit.seatX, sit.seatY);
   }
 
   remove(id: string): void {

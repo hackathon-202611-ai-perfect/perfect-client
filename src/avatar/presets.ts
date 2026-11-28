@@ -34,9 +34,9 @@ const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.le
 
 export function randomAppearance(): Appearance {
   // 소유한 아이템 안에서만 랜덤 선택
-  const ownedHair = getOwnedValues('hair') as HairStyle[];
-  const ownedAcc = getOwnedValues('accessory') as Accessory[];
-  const ownedShoe = getOwnedValues('shoe');
+  const ownedHair = getOwnedValues('hair', []) as HairStyle[];
+  const ownedAcc = getOwnedValues('accessory', []) as Accessory[];
+  const ownedShoe = getOwnedValues('shoe', []);
 
   return {
     skin: pick(SKIN_SWATCHES),

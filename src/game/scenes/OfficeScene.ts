@@ -82,6 +82,7 @@ export class OfficeScene extends Phaser.Scene {
     on('player:joined', (p) => !isMe(p.id) && this.remotes.add(p));
     on('player:moved', (p) => !isMe(p.id) && this.remotes.move(p));
     on('player:zone', ({ id, zone }) => !isMe(id) && this.remotes.setZone(id, zone));
+    on('player:sit', ({ id, sit }) => !isMe(id) && this.remotes.setSit(id, sit));
     on('player:left', ({ id }) => this.remotes.remove(id));
     on('map:updated', (map) => {
       this.applyMap(map);

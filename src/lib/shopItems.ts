@@ -1,5 +1,6 @@
-// 상점 아이템 목록 및 소유 목록 관리
+// 상점 아이템 목록 및 소유 목록 관리 (서버 DB 기반)
 import type { Accessory, HairStyle } from '@office/shared';
+import { walletApi } from './walletApi';
 
 export type ShopCategory = 'hair' | 'accessory' | 'shoe';
 
@@ -7,12 +8,11 @@ export interface ShopItem {
   id: string;
   category: ShopCategory;
   label: string;
-  price: number; // 0 = 무료 기본 아이템
-  value: string; // HairStyle | Accessory | shoe hex
+  price: number;
+  value: string;
 }
 
 export const SHOP_ITEMS: ShopItem[] = [
-  // ── 기본 무료 ──
   { id: 'hair_short',    category: 'hair',      label: '짧은 머리',  price: 0,   value: 'short' },
   { id: 'hair_long',     category: 'hair',      label: '긴 머리',    price: 0,   value: 'long' },
   { id: 'hair_bob',      category: 'hair',      label: '단발',       price: 0,   value: 'bob' },
@@ -21,8 +21,6 @@ export const SHOP_ITEMS: ShopItem[] = [
   { id: 'acc_glasses',   category: 'accessory', label: '안경',       price: 0,   value: 'glasses' },
   { id: 'shoe_black',    category: 'shoe',      label: '검정 신발',  price: 0,   value: '#2a2433' },
   { id: 'shoe_brown',    category: 'shoe',      label: '브라운 신발', price: 0,  value: '#5a3e2b' },
-
-  // ── 유료 아이템 ──
   { id: 'hair_spiky',    category: 'hair',      label: '삐죽 머리',  price: 100, value: 'spiky' },
   { id: 'hair_twintail', category: 'hair',      label: '트윈테일',   price: 150, value: 'twintail' },
   { id: 'hair_afro',     category: 'hair',      label: '아프로',     price: 200, value: 'afro' },
@@ -41,35 +39,22 @@ export const SHOP_ITEMS: ShopItem[] = [
 ];
 
 const FREE_IDS = SHOP_ITEMS.filter((i) => i.price === 0).map((i) => i.id);
-const OWNED_KEY = 'office.ownedItems';
 
-export function getOwnedIds(): string[] {
-  try {
-    const raw = localStorage.getItem(OWNED_KEY);
-    if (raw) {
-      const parsed: string[] = JSON.parse(raw);
-      // 항상 무료 아이템 포함
-      return Array.from(new Set([...FREE_IDS, ...parsed]));
-    }
-  } catch {}
-  return [...FREE_IDS];
+export function getOwnedIdsFromList(serverOwned: string[]): string[] {
+  return Array.from(new Set([...FREE_IDS, ...serverOwned]));
 }
 
-export function addOwnedId(id: string): void {
-  const owned = getOwnedIds();
-  if (!owned.includes(id)) {
-    localStorage.setItem(OWNED_KEY, JSON.stringify([...owned, id]));
-  }
+export async function buyItem(id: string, price: number): Promise<{ coins: number; already: boolean }> {
+  return walletApi.buyItem(id, price);
 }
 
-export function isOwned(id: string): boolean {
-  return getOwnedIds().includes(id);
+export function isOwned(id: string, ownedIds: string[]): boolean {
+  return ownedIds.includes(id) || FREE_IDS.includes(id);
 }
 
-export function getOwnedValues(category: ShopCategory): string[] {
-  const owned = getOwnedIds();
+export function getOwnedValues(category: ShopCategory, ownedIds: string[]): string[] {
   return SHOP_ITEMS
-    .filter((i) => i.category === category && owned.includes(i.id))
+    .filter((i) => i.category === category && (ownedIds.includes(i.id) || FREE_IDS.includes(i.id)))
     .map((i) => i.value);
 }
 

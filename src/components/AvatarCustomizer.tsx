@@ -1,4 +1,4 @@
-// 아바타 외형 편집 폼: 소유한 아이템만 선택 가능
+// 아바타 외형 편집 폼: 소유한 아이템만 선택 가능 (서버 DB 기반)
 import type { Accessory, Appearance, HairStyle } from '@office/shared';
 import { BOTTOM_SWATCHES, HAIR_SWATCHES, SKIN_SWATCHES, TOP_SWATCHES } from '../avatar/presets';
 import { getOwnedValues } from '../lib/shopItems';
@@ -11,15 +11,15 @@ const THUMB_CROP = 28;
 interface Props {
   value: Appearance;
   onChange: (a: Appearance) => void;
-  ownedVersion?: number; // 소유 목록 갱신 트리거
+  ownedIds: string[];
 }
 
-export default function AvatarCustomizer({ value, onChange, ownedVersion: _ }: Props) {
+export default function AvatarCustomizer({ value, onChange, ownedIds }: Props) {
   const set = <K extends keyof Appearance>(k: K, v: Appearance[K]) => onChange({ ...value, [k]: v });
 
-  const ownedHairValues = getOwnedValues('hair');
-  const ownedAccValues = getOwnedValues('accessory');
-  const ownedShoeValues = getOwnedValues('shoe');
+  const ownedHairValues = getOwnedValues('hair', ownedIds);
+  const ownedAccValues = getOwnedValues('accessory', ownedIds);
+  const ownedShoeValues = getOwnedValues('shoe', ownedIds);
 
   const hairOptions = ownedHairValues.map((v) => ({
     value: v as HairStyle,
