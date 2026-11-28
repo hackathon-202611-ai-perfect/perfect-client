@@ -6,16 +6,11 @@ import { loadProfile, saveProfile } from '../lib/profile';
 import { walletApi, type WalletData } from '../lib/walletApi';
 import type { QuestId } from '../lib/quests';
 import { useOfficeSession } from '../game/useOfficeSession';
-import { useMeetingMedia } from '../game/media/useMeetingMedia';
-import { useMeetingRoom } from '../game/media/useMeetingRoom';
 import { StatusPanel } from '../game/hud/StatusPanel';
 import { SessionTimer } from '../game/hud/SessionTimer';
 import { PlayerList } from '../game/hud/PlayerList';
 import { ChatPanel } from '../game/hud/ChatPanel';
 import { BottomBar } from '../game/hud/BottomBar';
-import { MeetingBanner } from '../game/hud/MeetingBanner';
-import { MeetingGrid } from '../game/hud/MeetingGrid';
-import { CameraPreview } from '../game/hud/CameraPreview';
 import { SessionOverlay } from '../game/hud/SessionOverlay';
 import { QuestPanel } from '../game/hud/QuestPanel';
 import { SitHint } from '../game/hud/SitHint';
@@ -53,14 +48,7 @@ export default function OfficePage() {
   }, [member]);
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const { state, socket, socketRef, messages, sendChat, retry, zoomStep, admitMeeting, freezeInput, goRestroom, goMeeting, notifyDelivery } = useOfficeSession(mapId, profile, containerRef);
-  const { camera, mic, toggleMic, toggleCamera } = useMeetingMedia(state.selfZone, profile?.nickname ?? '');
-  const { status: roomStatus, errorMessage: roomError, participants, canPlayAudio, startAudio } = useMeetingRoom({
-    socket: socketRef.current,
-    selfZone: state.selfZone,
-    camera,
-    mic,
-  });
+  const { state, socket, socketRef, messages, sendChat, retry, zoomStep, admitMeeting, freezeInput, leaveMeeting, goRestroom, goMeeting, notifyDelivery } = useOfficeSession(mapId, profile, containerRef);
 
   const sessionSecondsRef = useRef(0);
   const [sitCount, setSitCount] = useState(0);
@@ -87,12 +75,14 @@ export default function OfficePage() {
   const handleMeetingLeave = useCallback(() => {
     setMeetingChoices(null);
     freezeInput(false);
-  }, [freezeInput]);
+    leaveMeeting();
+  }, [freezeInput, leaveMeeting]);
 
   const handleMeetingClose = useCallback(() => {
     setMeetingChoices(null);
     freezeInput(false);
-  }, [freezeInput]);
+    leaveMeeting();
+  }, [freezeInput, leaveMeeting]);
 
   const { toasts, push: pushToast, dismiss } = useToast();
   const [modalOpen, setModalOpen] = useState(false);
@@ -199,10 +189,25 @@ export default function OfficePage() {
     return () => window.removeEventListener('office:sit', handler);
   }, []);
 
-  if (!mapId) return <Navigate to="/" replace />;
+  // dev-only: 활성 미디어 트랙 목록 확인
+  useEffect(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    if ((import.meta as any).env?.DEV) {
+      (window as unknown as Record<string, unknown>).__debugMediaTracks = () => {
+        const tracks: MediaStreamTrack[] = [];
+        document.querySelectorAll('video,audio').forEach((el) => {
+          const stream = (el as HTMLVideoElement | HTMLAudioElement).srcObject;
+          if (stream instanceof MediaStream) tracks.push(...stream.getTracks());
+        });
+        // eslint-disable-next-line no-console
+        console.table(tracks.map((t) => ({ kind: t.kind, label: t.label, readyState: t.readyState, enabled: t.enabled })));
+        return tracks;
+      };
+      return () => { delete (window as unknown as Record<string, unknown>).__debugMediaTracks; };
+    }
+  }, []);
 
-  const showPreview =
-    state.phase === 'ready' && (camera.status !== 'idle' || mic.status !== 'idle');
+  if (!mapId) return <Navigate to="/" replace />;
 
   return (
     <div className="office-root">
@@ -234,14 +239,6 @@ export default function OfficePage() {
             <button type="button" className="office-place-btn" onClick={(e) => { (e.target as HTMLElement).blur(); goRestroom(); }}>화장실</button>
             <button type="button" className="office-place-btn" onClick={(e) => { (e.target as HTMLElement).blur(); goMeeting(); }}>회의실</button>
           </div>
-          {state.selfZone === 'meeting' && !preJoinOpen && (
-            <MeetingBanner
-              cameraStatus={camera.status}
-              micStatus={mic.status}
-              roomStatus={roomStatus}
-              roomError={roomError}
-            />
-          )}
           <SitHint zone={state.selfZone} sitting={sitting} />
           {questOpen && (
             <QuestPanel
@@ -288,33 +285,6 @@ export default function OfficePage() {
           />
         </div>
       )}
-      {showPreview && (
-        <CameraPreview
-          cameraStream={camera.stream}
-          cameraStatus={camera.status}
-          micStream={mic.stream}
-          micStatus={mic.status}
-          nickname={profile.nickname}
-          onToggleMic={toggleMic}
-          onToggleCamera={toggleCamera}
-        />
-      )}
-      {state.selfZone === 'meeting' && state.phase === 'ready' && (
-        <MeetingGrid
-          selfNickname={profile.nickname}
-          selfAppearance={profile.appearance}
-          selfStream={camera.stream}
-          selfMuted={mic.status === 'muted'}
-          selfSpeaking={false}
-          participants={participants}
-          players={state.players}
-          status={roomStatus}
-          errorMessage={roomError}
-          canPlayAudio={canPlayAudio}
-          onStartAudio={startAudio}
-        />
-      )}
-
       {preJoinOpen && (
         <PreJoinModal
           nickname={profile.nickname}

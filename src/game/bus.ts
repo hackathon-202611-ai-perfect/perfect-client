@@ -26,6 +26,8 @@ export interface BusEvents {
   'meeting:admit': undefined;
   /** React → 씬: Phaser 키보드 입력 동결/해제 */
   'input:freeze': boolean;
+  /** React → 씬: 회의실 나가기 — 가장 가까운 출구로 텔레포트 */
+  'meeting:leave': undefined;
 }
 
 type Handler<K extends keyof BusEvents> = (payload: BusEvents[K]) => void;

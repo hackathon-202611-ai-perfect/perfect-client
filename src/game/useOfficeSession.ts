@@ -164,6 +164,8 @@ export function useOfficeSession(
     admitMeeting: () => busRef.current?.emit('meeting:admit', undefined),
     /** PreJoin 열림/닫힘 → Phaser 키보드 동결/해제 */
     freezeInput: (freeze: boolean) => busRef.current?.emit('input:freeze', freeze),
+    /** 회의실 나가기 → Phaser 에 출구 텔레포트 지시 */
+    leaveMeeting: () => busRef.current?.emit('meeting:leave', undefined),
     goRestroom: () => busRef.current?.emit('go:restroom', undefined as never),
     goMeeting: () => busRef.current?.emit('go:meeting', undefined as never),
     notifyDelivery: (senderName: string, taskCount: number) =>
