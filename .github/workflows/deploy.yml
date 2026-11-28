@@ -53,6 +53,15 @@ jobs:
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
 
+      - name: Wait for Tailscale connectivity
+        run: |
+          tailscale status
+          for i in $(seq 1 10); do
+            tailscale ping -c 1 100.65.13.101 && break
+            echo "Attempt $i failed, retrying..."
+            sleep 5
+          done
+
       - name: Deploy via SSH
         run: |
           ssh -i ~/.ssh/deploy_key -o ConnectTimeout=30 -o StrictHostKeyChecking=no hp657@100.65.13.101 << 'SCRIPT'
