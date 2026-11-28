@@ -23,6 +23,7 @@ import { useToast } from '../checklist/useToast';
 import { useMemberAuth } from '../checklist/AuthContext';
 import { AnnouncementBanner, type AnnouncementPayload } from '../game/hud/AnnouncementBanner';
 import { AnnouncementModal } from '../game/hud/AnnouncementModal';
+import { ScreenViewer } from '../game/hud/ScreenViewer';
 import { TopMenuBar } from '../components/TopMenuBar';
 import { MyInfoModal } from '../components/MyInfoModal';
 import { PreJoinModal } from '../game/meeting/PreJoinModal';
@@ -57,6 +58,7 @@ export default function OfficePage() {
     state,
     socket,
     socketRef,
+    busRef,
     messages,
     sendChat,
     retry,
@@ -73,8 +75,11 @@ export default function OfficePage() {
   const [sitCount, setSitCount] = useState(0);
   const [sitting, setSitting] = useState(false);
 
-  // 착석 중에만 화면을 캡처해 AI 활동 분석용으로 전송
-  useScreenCapture(sitting, socketRef);
+  // 화면 공유 관리: screen:request → getDisplayMedia → 착석
+  useScreenCapture(sitting, socketRef, busRef);
+
+  const [viewingPlayerId, setViewingPlayerId] = useState<string | null>(null);
+  const viewingPlayer = viewingPlayerId ? state.players[viewingPlayerId] ?? null : null;
 
   const [coins, setCoins] = useState(0);
   const [claimedIds, setClaimedIds] = useState<QuestId[]>([]);
@@ -276,6 +281,13 @@ export default function OfficePage() {
     };
   }, []);
 
+  // Phaser 아바타 썸네일 클릭 → 확대 뷰
+  useEffect(() => {
+    const bus = busRef.current;
+    if (!bus) return;
+    return bus.on('screen:view', (id) => setViewingPlayerId(id));
+  }, [busRef.current]);
+
   // dev-only: 활성 미디어 트랙 목록 확인
   useEffect(() => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -352,12 +364,15 @@ export default function OfficePage() {
               mapName={state.mapName}
               connected={state.connected}
               zone={state.selfZone}
+              sitting={sitting}
             />
             <SessionTimer />
             <PlayerList
               players={state.players}
               selfId={state.selfId}
               selfZone={state.selfZone}
+              selfSitting={sitting}
+              onViewScreen={(p) => setViewingPlayerId(p.id)}
             />
           </div>
 
@@ -508,6 +523,11 @@ export default function OfficePage() {
           onLeave={() => { setReportModalOpen(false); navigate('/'); }}
         />
       )}
+
+      <ScreenViewer
+        player={viewingPlayer}
+        onClose={() => setViewingPlayerId(null)}
+      />
     </div>
   );
 }
