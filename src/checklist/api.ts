@@ -42,12 +42,24 @@ export async function createDraft(text: string, attachedFileNames: string[] = []
 export async function assignTasks(
   instructionText: string,
   tasks: TaskDraft[],
-): Promise<SavedTask[]> {
-  const result = await authReq<{ instruction_id: string; tasks: SavedTask[] }>('/api/tasks/assign', {
+): Promise<{ instruction_id: string; tasks: SavedTask[] }> {
+  return authReq<{ instruction_id: string; tasks: SavedTask[] }>('/api/tasks/assign', {
     method: 'POST',
     body: JSON.stringify({ instructionText, tasks }),
   });
-  return result.tasks;
+}
+
+export async function uploadTaskFile(instructionId: string, file: File): Promise<void> {
+  const token = getMemberToken();
+  const form = new FormData();
+  form.append('file', file);
+  const res = await fetch(`/api/tasks/files/${encodeURIComponent(instructionId)}`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: form,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((data as { error?: string }).error ?? `업로드 실패 (${res.status})`);
 }
 
 export async function sendAnnouncement(message: string): Promise<void> {
