@@ -204,16 +204,20 @@
   .office-chat { width: 280px; height: 260px; }
 }
 
-/* 화장실 버튼 (양쪽 측면 상단) */
-.office-restroom-btn {
-  position: absolute; top: 50%; transform: translateY(-50%); z-index: 1;
-  writing-mode: vertical-rl; text-orientation: mixed;
-  padding: 10px 4px; border-radius: 0 8px 8px 0;
-  background: rgba(140, 180, 210, 0.7); border: 1px solid rgba(140, 180, 210, 0.4);
-  color: #fff; font-size: 12px; font-weight: 600; cursor: pointer;
-  backdrop-filter: blur(4px); letter-spacing: 0.15em;
+/* 장소 이동 패널 (오른쪽 중간) */
+.office-place-panel {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 1;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 8px; border-radius: 10px;
+  background: rgba(30, 30, 50, 0.75); border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(6px);
   pointer-events: auto;
 }
-.office-restroom-btn:hover { background: rgba(100, 160, 200, 0.95); }
-.office-restroom-btn--left { left: 0; border-left: none; border-radius: 0 8px 8px 0; }
-.office-restroom-btn--right { right: 0; border-right: none; border-radius: 8px 0 0 8px; }
+.office-place-btn {
+  padding: 8px 14px; border-radius: 8px;
+  background: rgba(140, 180, 210, 0.7); border: 1px solid rgba(140, 180, 210, 0.3);
+  color: #fff; font-size: 12px; font-weight: 600; cursor: pointer;
+  backdrop-filter: blur(4px); white-space: nowrap;
+  transition: background 0.15s;
+}
+.office-place-btn:hover { background: rgba(100, 160, 200, 0.95); }

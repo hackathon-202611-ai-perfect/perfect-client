@@ -153,5 +153,6 @@ export function useOfficeSession(
     retry: () => setAttempt((n) => n + 1),
     zoomStep: (d: number) => busRef.current?.emit('zoom:step', d),
     goRestroom: () => busRef.current?.emit('go:restroom', undefined as never),
+    goMeeting: () => busRef.current?.emit('go:meeting', undefined as never),
   };
 }
