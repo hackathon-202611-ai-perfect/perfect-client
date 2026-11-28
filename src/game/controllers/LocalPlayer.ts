@@ -5,6 +5,7 @@ import type { Bus } from '../bus';
 import { MOVE_SPEED, NET_SEND_INTERVAL_MS, TAP_ARRIVE_DIST } from '../constants';
 import { Avatar } from '../entities/Avatar';
 import type { OfficeSocket } from '../net/socket';
+import { nearestChairCenter } from '../world/chairLayer';
 import { isBlocked, moveWithCollision } from '../world/collision';
 import { zoneAt } from '../world/zones';
 import { KeyboardInput, directionFrom } from './input';
@@ -24,6 +25,7 @@ export class LocalPlayer {
   private sent: SentState;
   private zone: ZoneKind;
   private sitting = false;
+  private preSitPos: { x: number; y: number } | null = null;
 
   constructor(
     scene: Phaser.Scene,
@@ -54,7 +56,6 @@ export class LocalPlayer {
   }
 
   update(deltaMs: number, now: number): void {
-    // 스페이스바: desk 구역에서만 앉기/서기 토글
     if (this.input.spaceJustPressed()) {
       if (this.zone === 'desk' || this.sitting) {
         this.sitting = !this.sitting;
@@ -63,7 +64,13 @@ export class LocalPlayer {
         this.avatar.setSitting(this.sitting);
         if (this.sitting) {
           this.tapTarget = null;
+          this.preSitPos = { x: this.x, y: this.y };
+          const chair = nearestChairCenter(this.getMap(), this.x, this.y);
+          if (chair) this.avatar.setFoot(chair.x, chair.y);
           this.avatar.setMotion(this.avatar.dir, false);
+        } else if (this.preSitPos) {
+          this.avatar.setFoot(this.preSitPos.x, this.preSitPos.y);
+          this.preSitPos = null;
         }
       }
     }
