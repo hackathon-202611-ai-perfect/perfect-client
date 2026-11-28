@@ -74,8 +74,8 @@ function chairPixelPos(px: number, py: number, p: number, rotation: Rotation) {
       };
     case 1:
       return {
-        seatX: px + 21 * p, seatY: py + 8 * p, seatW: 7 * p, seatH: 16 * p,
-        backX: px + 28 * p, backY: py + 7 * p, backW: 4 * p, backH: 18 * p,
+        seatX: px + 4 * p, seatY: py + 8 * p, seatW: 7 * p, seatH: 16 * p,
+        backX: px + 0 * p, backY: py + 7 * p, backW: 4 * p, backH: 18 * p,
       };
     case 2:
       return {
@@ -84,8 +84,8 @@ function chairPixelPos(px: number, py: number, p: number, rotation: Rotation) {
       };
     case 3:
       return {
-        seatX: px + 4 * p, seatY: py + 8 * p, seatW: 7 * p, seatH: 16 * p,
-        backX: px + 0 * p, backY: py + 7 * p, backW: 4 * p, backH: 18 * p,
+        seatX: px + 21 * p, seatY: py + 8 * p, seatW: 7 * p, seatH: 16 * p,
+        backX: px + 28 * p, backY: py + 7 * p, backW: 4 * p, backH: 18 * p,
       };
   }
 }
@@ -103,9 +103,9 @@ export function chairCenterAt(map: OfficeMap, deskGx: number, deskGy: number): {
 /** desk rotation → 모니터를 바라보는 방향 */
 const ROTATION_TO_FACE_DIR: Record<Rotation, Direction> = {
   0: 'up',
-  1: 'left',
+  1: 'right',
   2: 'down',
-  3: 'right',
+  3: 'left',
 };
 
 /** 플레이어 발 위치에서 가장 가까운 desk 의자 좌표 + 바라볼 방향을 반환 */
