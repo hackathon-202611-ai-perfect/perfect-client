@@ -5,7 +5,7 @@ import type { Bus } from '../bus';
 import { MOVE_SPEED, NET_SEND_INTERVAL_MS, TAP_ARRIVE_DIST } from '../constants';
 import { Avatar } from '../entities/Avatar';
 import type { OfficeSocket } from '../net/socket';
-import { nearestChairCenter } from '../world/chairLayer';
+import { nearestChairInfo } from '../world/chairLayer';
 import { isBlocked, moveWithCollision } from '../world/collision';
 import { zoneAt } from '../world/zones';
 import { KeyboardInput, directionFrom } from './input';
@@ -61,16 +61,23 @@ export class LocalPlayer {
         this.sitting = !this.sitting;
         this.bus.emit('self:sit', this.sitting);
         window.dispatchEvent(new CustomEvent('office:sit', { detail: this.sitting }));
-        this.avatar.setSitting(this.sitting);
         if (this.sitting) {
           this.tapTarget = null;
           this.preSitPos = { x: this.x, y: this.y };
-          const chair = nearestChairCenter(this.getMap(), this.x, this.y);
-          if (chair) this.avatar.setFoot(chair.x, chair.y);
-          this.avatar.setMotion(this.avatar.dir, false);
-        } else if (this.preSitPos) {
-          this.avatar.setFoot(this.preSitPos.x, this.preSitPos.y);
-          this.preSitPos = null;
+          const chair = nearestChairInfo(this.getMap(), this.x, this.y);
+          if (chair) {
+            this.avatar.setMotion(chair.faceDir, false);
+            this.avatar.setSitting(true);
+            this.avatar.setFoot(chair.x, chair.y);
+          } else {
+            this.avatar.setSitting(true);
+          }
+        } else {
+          this.avatar.setSitting(false);
+          if (this.preSitPos) {
+            this.avatar.setFoot(this.preSitPos.x, this.preSitPos.y);
+            this.preSitPos = null;
+          }
         }
       }
     }
