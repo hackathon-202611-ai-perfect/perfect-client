@@ -1,4 +1,4 @@
-// 아바타 상점: 머리 스타일, 액세서리, 신발 색상 아이템 구매 (서버 DB 기반)
+// 아바타 상점: 5개 카테고리(머리/눈/머리장식/목/신발) 아이템 구매 (서버 DB 기반)
 import { useState } from 'react';
 import type { Appearance } from '@office/shared';
 import { SHOP_ITEMS, type ShopCategory, buyItem, isOwned } from '../lib/shopItems';
@@ -13,8 +13,10 @@ interface Props {
 }
 
 const CATEGORY_LABELS: Record<ShopCategory, string> = {
-  hair: '머리 스타일',
-  accessory: '액세서리',
+  hair: '머리',
+  eye: '눈',
+  head: '머리 장식',
+  neck: '목',
   shoe: '신발',
 };
 
@@ -41,7 +43,9 @@ export default function AvatarShop({ appearance, coins, ownedIds, onCoinsChange,
 
   const previewFor = (item: { category: ShopCategory; value: string }): Appearance => {
     if (item.category === 'hair') return { ...appearance, hairStyle: item.value as Appearance['hairStyle'] };
-    if (item.category === 'accessory') return { ...appearance, accessory: item.value as Appearance['accessory'] };
+    if (item.category === 'eye') return { ...appearance, eyeAccessory: item.value as Appearance['eyeAccessory'] };
+    if (item.category === 'head') return { ...appearance, headAccessory: item.value as Appearance['headAccessory'] };
+    if (item.category === 'neck') return { ...appearance, neckAccessory: item.value as Appearance['neckAccessory'] };
     return { ...appearance, shoeColor: item.value };
   };
 

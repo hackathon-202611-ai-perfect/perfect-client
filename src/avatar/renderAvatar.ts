@@ -12,7 +12,7 @@ import type { Appearance, Direction } from '@office/shared';
 import { FRAME_CACHE_LIMIT } from './constants';
 import { makePalette } from './palette';
 import { PixelGrid } from './pixelGrid';
-import { drawAccessory } from './parts/accessory';
+import { drawEyeAccessory, drawHeadAccessory, drawNeckAccessory } from './parts/accessory';
 import { drawLegsFrontBack, drawLegsSide, drawTorsoFrontBack, drawTorsoSide } from './parts/body';
 import { drawHair } from './parts/hair';
 import { drawHead } from './parts/head';
@@ -41,7 +41,9 @@ function composeFrame(a: Appearance, dir: Direction, frame: number): PixelGrid {
   else drawTorsoFrontBack(g, p, pose, dir === 'up');
   drawHead(g, p, a, pose);
   drawHair(g, p, a.hairStyle, pose);
-  drawAccessory(g, p, a.accessory, pose);
+  drawEyeAccessory(g, p, a.eyeAccessory, pose);
+  drawHeadAccessory(g, p, a.headAccessory, pose);
+  drawNeckAccessory(g, p, a.neckAccessory, pose);
   g.dy = 0;
 
   g.outline(p.outline);
@@ -102,7 +104,9 @@ function composeSittingFrame(a: Appearance, dir: Direction): PixelGrid {
   else drawTorsoFrontBack(g, p, pose, dir === 'up');
   drawHead(g, p, a, pose);
   drawHair(g, p, a.hairStyle, pose);
-  drawAccessory(g, p, a.accessory, pose);
+  drawEyeAccessory(g, p, a.eyeAccessory, pose);
+  drawHeadAccessory(g, p, a.headAccessory, pose);
+  drawNeckAccessory(g, p, a.neckAccessory, pose);
   g.dy = 0;
 
   g.outline(p.outline);
@@ -128,4 +132,4 @@ export const sittingKey = (a: Appearance) => appearanceKey(a) + '_sit';
 
 /** 아바타 외형으로 만든 고유 텍스처 키 (Phaser 텍스처 캐시용) */
 export const appearanceKey = (a: Appearance) =>
-  'avatar_' + [a.skin, a.hairStyle, a.hairColor, a.top, a.bottom, a.accessory, a.shoeColor ?? '2a2433'].join('_').replace(/#/g, '');
+  'avatar_' + [a.skin, a.hairStyle, a.hairColor, a.top, a.bottom, a.eyeAccessory, a.headAccessory, a.neckAccessory, a.shoeColor ?? '2a2433'].join('_').replace(/#/g, '');
