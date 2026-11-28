@@ -7,6 +7,7 @@ import { useOfficeSession } from '../game/useOfficeSession';
 import { StatusPanel } from '../game/hud/StatusPanel';
 import { SessionTimer } from '../game/hud/SessionTimer';
 import { PlayerList } from '../game/hud/PlayerList';
+import { ChatPanel } from '../game/hud/ChatPanel';
 import { BottomBar } from '../game/hud/BottomBar';
 import { MeetingBanner } from '../game/hud/MeetingBanner';
 import { SessionOverlay } from '../game/hud/SessionOverlay';
@@ -21,7 +22,7 @@ export default function OfficePage() {
     return p && p.nickname.trim() ? p : null;
   }, [mapId]);
   const containerRef = useRef<HTMLDivElement>(null);
-  const { state, retry, zoomStep } = useOfficeSession(mapId, profile, containerRef);
+  const { state, messages, sendChat, retry, zoomStep } = useOfficeSession(mapId, profile, containerRef);
 
   const [sessionSeconds, setSessionSeconds] = useState(0);
   const [sitCount, setSitCount] = useState(0);
@@ -71,6 +72,7 @@ export default function OfficePage() {
               onClose={() => setQuestOpen(false)}
             />
           )}
+          <ChatPanel messages={messages} onSend={sendChat} />
           <BottomBar
             mapId={mapId}
             zoom={state.zoom}
