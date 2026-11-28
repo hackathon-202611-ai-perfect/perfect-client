@@ -117,6 +117,29 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   background: rgba(11, 13, 23, 0.7);
 }
+.camera-preview__controls {
+  display: flex; align-items: center; gap: 4px;
+  padding: 4px 6px; background: rgba(11, 13, 23, 0.7);
+}
 @media (max-width: 640px) {
   .camera-preview { width: 120px; bottom: 56px; right: 8px; }
+}
+
+/* 마이크 인디케이터 — 카메라 미리보기 타일 내부 */
+.mic-indicator { padding: 4px 8px; background: rgba(11, 13, 23, 0.85); }
+.mic-indicator__row {
+  display: flex; align-items: center; gap: 6px; min-height: 24px;
+}
+.mic-indicator__icon { font-size: 13px; flex: none; }
+.mic-indicator__label { font-size: 11px; color: var(--danger, #ff5c7a); flex: 1; min-width: 0; }
+.mic-indicator__level {
+  flex: 1; height: 6px; background: var(--line, #2e3555); border-radius: 3px; overflow: hidden;
+}
+.mic-indicator__bar {
+  height: 100%; background: var(--ok, #3ccf91); border-radius: 3px;
+  transition: width 0.05s linear;
+}
+.mic-indicator__mute {
+  flex: none; width: 24px; height: 24px; padding: 0; font-size: 13px;
+  border-radius: 6px; line-height: 1;
 }

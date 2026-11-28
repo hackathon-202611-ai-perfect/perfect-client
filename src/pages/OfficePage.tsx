@@ -3,7 +3,7 @@ import { useMemo, useRef } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { loadProfile } from '../lib/profile';
 import { useOfficeSession } from '../game/useOfficeSession';
-import { useMeetingCamera } from '../game/media/useMeetingCamera';
+import { useMeetingMedia } from '../game/media/useMeetingMedia';
 import { StatusPanel } from '../game/hud/StatusPanel';
 import { PlayerList } from '../game/hud/PlayerList';
 import { BottomBar } from '../game/hud/BottomBar';
@@ -20,10 +20,13 @@ export default function OfficePage() {
   }, [mapId]);
   const containerRef = useRef<HTMLDivElement>(null);
   const { state, retry, zoomStep } = useOfficeSession(mapId, profile, containerRef);
-  const cameraState = useMeetingCamera(state.selfZone, profile?.nickname ?? '');
+  const { camera, mic, toggleMic, toggleCamera } = useMeetingMedia(state.selfZone, profile?.nickname ?? '');
 
   if (!mapId) return <Navigate to="/" replace />;
   if (!profile) return <Navigate to={`/join/${mapId}`} replace />;
+
+  const showPreview =
+    state.phase === 'ready' && (camera.status !== 'idle' || mic.status !== 'idle');
 
   return (
     <div className="office-root">
@@ -34,12 +37,22 @@ export default function OfficePage() {
             <StatusPanel mapName={state.mapName} connected={state.connected} zone={state.selfZone} />
             <PlayerList players={state.players} selfId={state.selfId} selfZone={state.selfZone} />
           </div>
-          {state.selfZone === 'meeting' && <MeetingBanner cameraStatus={cameraState.status} />}
+          {state.selfZone === 'meeting' && (
+            <MeetingBanner cameraStatus={camera.status} micStatus={mic.status} />
+          )}
           <BottomBar mapId={mapId} zoom={state.zoom} onZoomStep={zoomStep} />
         </div>
       )}
-      {state.phase === 'ready' && cameraState.status !== 'idle' && (
-        <CameraPreview stream={cameraState.stream} nickname={profile.nickname} status={cameraState.status} />
+      {showPreview && (
+        <CameraPreview
+          cameraStream={camera.stream}
+          cameraStatus={camera.status}
+          micStream={mic.stream}
+          micStatus={mic.status}
+          nickname={profile.nickname}
+          onToggleMic={toggleMic}
+          onToggleCamera={toggleCamera}
+        />
       )}
       <SessionOverlay phase={state.phase} error={state.error} onRetry={retry} />
     </div>
