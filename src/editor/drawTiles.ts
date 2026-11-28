@@ -13,6 +13,7 @@ export const TILE_COLORS = {
   monitor: '#1f2433', screen: '#7fd6ff',
   pot: '#c4653d', potDark: '#93472a', leaf: '#3fbf6b', leafDark: '#2a8f50',
   spawn: '#3ccf91', spawnDark: '#23946a',
+  partition: '#8893b0', partitionDark: '#5c6480',
 } as const;
 
 type Painter = (r: (px: number, py: number, pw: number, ph: number, c: string) => void) => void;
@@ -70,6 +71,16 @@ const painters: Record<Exclude<TileKind, 'floor'>, Painter> = {
     r(7, 5, 2, 6, '#ffffff');
     r(5, 7, 6, 2, '#ffffff');
   },
+  partition_cross: (r) => {
+    r(7, 0, 2, 16, TILE_COLORS.partition);
+    r(0, 7, 16, 2, TILE_COLORS.partition);
+    r(7, 0, 1, 16, TILE_COLORS.partitionDark);
+    r(0, 7, 16, 1, TILE_COLORS.partitionDark);
+  },
+  partition_line: (r) => {
+    r(0, 7, 16, 2, TILE_COLORS.partition);
+    r(0, 7, 16, 1, TILE_COLORS.partitionDark);
+  },
 };
 
 /** 16x16 격자의 사각형을 셀 중심 기준 시계 방향 rot×90° 돌린 사각형 */
@@ -101,6 +112,6 @@ export function drawTile(
   const rotated = (px: number, py: number, pw: number, ph: number, c: string) => rect(...rotateRect(px, py, pw, ph, rot), c);
   const cell = Math.round(x / size) + Math.round(y / size);
   // 가구/표식 타일은 바닥 위에 그린다 (바닥은 회전하지 않음)
-  if (kind === 'floor' || kind === 'desk' || kind === 'plant' || kind === 'spawn') floorBase(cell)(rect);
+  if (kind === 'floor' || kind === 'desk' || kind === 'plant' || kind === 'spawn' || kind === 'partition_cross' || kind === 'partition_line') floorBase(cell)(rect);
   if (kind !== 'floor') painters[kind](rot ? rotated : rect);
 }
