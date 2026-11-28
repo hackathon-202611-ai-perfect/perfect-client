@@ -11,15 +11,16 @@ export function zoneAt(map: GridMap, x: number, y: number): ZoneKind {
   const tile = tileAt(map, gx, gy);
   if (tile === 'meeting') return 'meeting';
   if (tile === 'restroom') return 'restroom';
+  if (tile === 'desk') return 'desk';
   const around: Array<[number, number]> = [[0, -1], [0, 1], [-1, 0], [1, 0]];
   if (around.some(([dx, dy]) => tileAt(map, gx + dx, gy + dy) === 'desk')) return 'desk';
   return null;
 }
 
-/** HUD 표시용 한국어 이름 */
-export const zoneLabel = (z: ZoneKind): string => {
+/** HUD 표시용 한국어 이름. desk + sitting 일 때만 '작업중' */
+export const zoneLabel = (z: ZoneKind, sitting?: boolean): string => {
   if (z === 'meeting') return '회의실';
-  if (z === 'desk') return '내 자리';
+  if (z === 'desk') return sitting ? '작업중' : '자리비움';
   if (z === 'restroom') return '화장실';
   return '자리비움';
 };

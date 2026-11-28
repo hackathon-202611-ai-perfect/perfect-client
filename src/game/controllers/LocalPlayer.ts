@@ -28,6 +28,7 @@ export class LocalPlayer {
   private zone: ZoneKind;
   private sitting = false;
   private preSitPos: { x: number; y: number } | null = null;
+  private pendingChair: { deskGx: number; deskGy: number; x: number; y: number; faceDir: Direction } | null = null;
 
   /** meeting 타일 입장 허가 여부 */
   private admitted = false;
@@ -67,6 +68,33 @@ export class LocalPlayer {
     bus.on('input:freeze', (freeze) => {
       this.frozen = freeze;
     });
+    bus.on('meeting:leave', () => {
+      this.resetAdmission();
+      const exit = findNearestExit(this.getMap(), this.x, this.y);
+      if (exit) this.teleport(exit.x, exit.y);
+      this.refreshZone(true);
+    });
+    bus.on('screen:granted', () => {
+      const chair = this.pendingChair;
+      this.pendingChair = null;
+      if (!chair) return;
+      const info: SitInfo = { deskGx: chair.deskGx, deskGy: chair.deskGy, seatX: chair.x, seatY: chair.y, dir: chair.faceDir };
+      this.socket.emit('player:sit', info, (ok: boolean) => {
+        if (!ok) return;
+        this.sitting = true;
+        this.tapTarget = null;
+        this.preSitPos = { x: this.x, y: this.y };
+        this.bus.emit('self:sit', true);
+        window.dispatchEvent(new CustomEvent('office:sit', { detail: true }));
+        this.avatar.setMotion(chair.faceDir, false);
+        this.avatar.setSitting(true);
+        this.avatar.setFoot(chair.x, chair.y);
+        this.refreshZone(true);
+      });
+    });
+    bus.on('screen:denied', () => {
+      this.pendingChair = null;
+    });
   }
 
   get x() { return this.avatar.x; }
@@ -101,21 +129,11 @@ export class LocalPlayer {
           this.avatar.setFoot(this.preSitPos.x, this.preSitPos.y);
           this.preSitPos = null;
         }
-      } else if (this.zone === 'desk') {
+      } else if (zoneAt(this.getMap(), this.x, this.y) === 'desk' && !this.pendingChair) {
         const chair = nearestChairInfo(this.getMap(), this.x, this.y);
         if (chair) {
-          const info: SitInfo = { deskGx: chair.deskGx, deskGy: chair.deskGy, seatX: chair.x, seatY: chair.y, dir: chair.faceDir };
-          this.socket.emit('player:sit', info, (ok: boolean) => {
-            if (!ok) return;
-            this.sitting = true;
-            this.tapTarget = null;
-            this.preSitPos = { x: this.x, y: this.y };
-            this.bus.emit('self:sit', true);
-            window.dispatchEvent(new CustomEvent('office:sit', { detail: true }));
-            this.avatar.setMotion(chair.faceDir, false);
-            this.avatar.setSitting(true);
-            this.avatar.setFoot(chair.x, chair.y);
-          });
+          this.pendingChair = chair;
+          this.bus.emit('screen:request', { deskGx: chair.deskGx, deskGy: chair.deskGy, seatX: chair.x, seatY: chair.y, faceDir: chair.faceDir });
         }
       }
     }
@@ -222,7 +240,10 @@ export class LocalPlayer {
     // meeting zone 이탈 시 허가 초기화
     if (this.zone === 'meeting' && z !== 'meeting') this.resetAdmission();
     this.zone = z;
-    this.socket.emit('player:zone', z);
+    // 서버에는 desk+미착석을 null로 보내 다른 플레이어에게 '자리비움' 표시
+    const serverZone = (z === 'desk' && !this.sitting) ? null : z;
+    this.socket.emit('player:zone', serverZone);
+    // HUD(SitHint 등)에는 raw zone 그대로
     this.bus.emit('self:zone', z);
   }
 

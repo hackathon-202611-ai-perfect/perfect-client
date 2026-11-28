@@ -36,6 +36,7 @@ export const DEPTH_AVATAR_BASE = 100;
 /** 상태 점 색 */
 export const STATUS_COLOR_MEETING = 0x4f8bff;
 export const STATUS_COLOR_DEFAULT = 0x3ccf91;
+export const STATUS_COLOR_IDLE = 0x555566;
 
 /** 닉네임 라벨 */
 export const LABEL_FONT_SIZE = 10;

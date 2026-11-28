@@ -2,6 +2,7 @@
 import Phaser from 'phaser';
 import type { MovedPayload, PlayerState, SitInfo, ZoneKind } from '@office/shared';
 import { REMOTE_LERP_RATE, REMOTE_SNAP_DIST } from '../constants';
+import type { Bus } from '../bus';
 import { Avatar } from '../entities/Avatar';
 
 interface Remote {
@@ -13,7 +14,7 @@ interface Remote {
 export class RemotePlayers {
   private players = new Map<string, Remote>();
 
-  constructor(private scene: Phaser.Scene) {}
+  constructor(private scene: Phaser.Scene, private bus?: Bus) {}
 
   add(p: PlayerState): void {
     this.remove(p.id);
@@ -23,9 +24,11 @@ export class RemotePlayers {
       dir: p.dir,
       zone: p.zone,
       isSelf: false,
+      onThumbClick: () => this.bus?.emit('screen:view', p.id),
     });
     avatar.setMotion(p.dir, p.moving);
     if (p.sit) this.applySit(avatar, p.sit);
+    avatar.setScreenFrame(p.screenFrame ?? null);
     this.players.set(p.id, { avatar, tx: p.x, ty: p.y });
   }
 
@@ -39,6 +42,10 @@ export class RemotePlayers {
 
   setZone(id: string, zone: ZoneKind): void {
     this.players.get(id)?.avatar.setZone(zone);
+  }
+
+  setScreenFrame(id: string, frame: string | null): void {
+    this.players.get(id)?.avatar.setScreenFrame(frame);
   }
 
   setSit(id: string, sit: SitInfo | null): void {

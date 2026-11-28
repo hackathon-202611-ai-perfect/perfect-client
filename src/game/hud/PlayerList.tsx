@@ -8,11 +8,13 @@ interface Props {
   players: Record<string, PlayerState>;
   selfId: string | null;
   selfZone: ZoneKind;
+  selfSitting?: boolean;
+  onViewScreen?: (player: PlayerState) => void;
 }
 
 const startCollapsed = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches;
 
-export function PlayerList({ players, selfId, selfZone }: Props) {
+export function PlayerList({ players, selfId, selfZone, selfSitting, onViewScreen }: Props) {
   const [open, setOpen] = useState(() => !startCollapsed());
   const list = Object.values(players).sort((a, b) =>
     a.id === selfId ? -1 : b.id === selfId ? 1 : a.nickname.localeCompare(b.nickname, 'ko'),
@@ -28,14 +30,28 @@ export function PlayerList({ players, selfId, selfZone }: Props) {
           {list.map((p) => {
             const isSelf = p.id === selfId;
             const zone = isSelf ? selfZone : p.zone;
+            const isSitting = isSelf ? !!selfSitting : !!p.sit;
+            const sharing = !!p.screenFrame;
             return (
-              <li key={p.id} className="office-player">
+              <li
+                key={p.id}
+                className="office-player"
+                style={sharing && !isSelf ? { cursor: 'pointer' } : undefined}
+                onClick={sharing && !isSelf ? () => onViewScreen?.(p) : undefined}
+              >
                 <AvatarThumb appearance={p.appearance} />
                 <span className="office-player__name">
                   {p.nickname}
                   {isSelf && <em> (나)</em>}
                 </span>
-                <span className={`office-zone office-zone--${zone ?? 'lobby'}`}>{zoneLabel(zone)}</span>
+                {sharing && !isSelf && (
+                  <span style={{
+                    fontSize: 10,
+                    color: '#8ba4ff',
+                    marginRight: 4,
+                  }}>🖥</span>
+                )}
+                <span className={`office-zone office-zone--${isSitting ? 'desk' : (zone ?? 'lobby')}`}>{zoneLabel(zone, isSitting)}</span>
               </li>
             );
           })}
