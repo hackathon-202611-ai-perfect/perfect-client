@@ -1,7 +1,8 @@
-// /office/:mapId — 프로필 확인 후 Phaser 오피스에 접속하고 HUD 를 캔버스 위에 띄운다.
+// /office/:mapId — 인증 확인 → Phaser 오피스에 접속하고 HUD를 캔버스 위에 띄운다.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, useParams } from 'react-router-dom';
-import { loadProfile } from '../lib/profile';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { DEFAULT_APPEARANCE } from '@office/shared';
+import { loadProfile, saveProfile } from '../lib/profile';
 import { walletApi, type WalletData } from '../lib/walletApi';
 import type { QuestId } from '../lib/quests';
 import { useOfficeSession } from '../game/useOfficeSession';
@@ -18,14 +19,30 @@ import { LeaderInstructionModal } from '../checklist/LeaderInstructionModal';
 import { MemberChecklistCard } from '../checklist/MemberChecklistCard';
 import { ToastStack } from '../checklist/ToastStack';
 import { useToast } from '../checklist/useToast';
+import { useMemberAuth } from '../checklist/AuthContext';
+import { TopMenuBar } from '../components/TopMenuBar';
+import { MyInfoModal } from '../components/MyInfoModal';
 import '../game/office.css';
+
+const TOP_BAR_HEIGHT = 52;
 
 export default function OfficePage() {
   const { mapId } = useParams<{ mapId: string }>();
+  const { member, logout } = useMemberAuth();
+  const navigate = useNavigate();
+
+  // 로그인한 멤버 이름으로 프로필 자동 보장
   const profile = useMemo(() => {
     const p = loadProfile();
-    return p && p.nickname.trim() ? p : null;
-  }, [mapId]);
+    if (p && p.nickname.trim()) return p;
+    if (member) {
+      const generated = { nickname: member.username, appearance: DEFAULT_APPEARANCE };
+      saveProfile(generated);
+      return generated;
+    }
+    return null;
+  }, [member]);
+
   const containerRef = useRef<HTMLDivElement>(null);
   const { state, socket, messages, sendChat, retry, zoomStep, goRestroom } = useOfficeSession(mapId, profile, containerRef);
 
@@ -35,6 +52,7 @@ export default function OfficePage() {
   const [coins, setCoins] = useState(0);
   const [claimedIds, setClaimedIds] = useState<QuestId[]>([]);
   const [questOpen, setQuestOpen] = useState(false);
+  const [myInfoOpen, setMyInfoOpen] = useState(false);
 
   const { toasts, push: pushToast, dismiss } = useToast();
   const [modalOpen, setModalOpen] = useState(false);
@@ -78,14 +96,28 @@ export default function OfficePage() {
   }, []);
 
   if (!mapId) return <Navigate to="/" replace />;
-  if (!profile) return <Navigate to={`/join/${mapId}`} replace />;
 
   return (
     <div className="office-root">
-      <div className="office-canvas" ref={containerRef} />
+      {/* 상단 메뉴바 — position:fixed, top:0 */}
+      {member && (
+        <TopMenuBar
+          member={member}
+          onMyInfo={() => setMyInfoOpen(true)}
+          onCustomize={() => navigate('/customize')}
+          onLogout={logout}
+        />
+      )}
+
+      {/* 캔버스 — 메뉴바 높이만큼 아래로 */}
+      <div
+        className="office-canvas"
+        ref={containerRef}
+        style={{ top: TOP_BAR_HEIGHT, bottom: 0, left: 0, right: 0 }}
+      />
 
       {state.phase === 'ready' && (
-        <div className="office-hud">
+        <div className="office-hud" style={{ top: TOP_BAR_HEIGHT }}>
           <div className="office-top">
             <StatusPanel mapName={state.mapName} connected={state.connected} zone={state.selfZone} />
             <SessionTimer />
@@ -158,6 +190,10 @@ export default function OfficePage() {
       )}
 
       <ToastStack toasts={toasts} onDismiss={dismiss} />
+
+      {myInfoOpen && member && (
+        <MyInfoModal member={member} onClose={() => setMyInfoOpen(false)} />
+      )}
     </div>
   );
 }
