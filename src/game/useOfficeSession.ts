@@ -123,8 +123,8 @@ export function useOfficeSession(
     socket.on('player:zone', ({ id, zone }) =>
       editPlayers((ps) => void (ps[id] && (ps[id] = { ...ps[id], zone }))),
     );
-    socket.on('player:activity', ({ id, activity }) =>
-      editPlayers((ps) => void (ps[id] && (ps[id] = { ...ps[id], activity: activity ?? undefined }))),
+    socket.on('player:screen', ({ id, frame }) =>
+      editPlayers((ps) => void (ps[id] && (ps[id] = { ...ps[id], screenFrame: frame ?? undefined }))),
     );
     socket.on('map:updated', (map) => patch({ mapName: map.name }));
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -158,6 +158,7 @@ export function useOfficeSession(
     state,
     socket: socketRef.current,
     socketRef,
+    busRef,
     messages,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     sendChat: (content: string) => (socketRef.current as any)?.emit('chat:send', { content }),
