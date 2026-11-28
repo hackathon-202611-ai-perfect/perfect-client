@@ -19,6 +19,7 @@ import { MemberChecklistCard } from '../checklist/MemberChecklistCard';
 import { ToastStack } from '../checklist/ToastStack';
 import { useToast } from '../checklist/useToast';
 import { PreJoinModal } from '../game/meeting/PreJoinModal';
+import { MeetingRoom } from '../game/meeting/MeetingRoom';
 import type { LocalUserChoices } from '@livekit/components-react';
 import '../game/office.css';
 
@@ -44,11 +45,23 @@ export default function OfficePage() {
     setMeetingChoices(choices);
     setPreJoinOpen(false);
     admitMeeting();
-    freezeInput(false);
+    // 회의 오버레이가 뜨는 동안 Phaser 입력 동결 유지 (MeetingRoom 이 닫힐 때 해제)
+    freezeInput(true);
   }, [admitMeeting, freezeInput]);
 
   const handlePreJoinCancel = useCallback(() => {
     setPreJoinOpen(false);
+    freezeInput(false);
+  }, [freezeInput]);
+
+  // 나가기 버튼 또는 zone 이탈 → 연결 해제 + 입력 복원
+  const handleMeetingLeave = useCallback(() => {
+    setMeetingChoices(null);
+    freezeInput(false);
+  }, [freezeInput]);
+
+  const handleMeetingClose = useCallback(() => {
+    setMeetingChoices(null);
     freezeInput(false);
   }, [freezeInput]);
 
@@ -201,6 +214,17 @@ export default function OfficePage() {
           nickname={profile.nickname}
           onJoin={handlePreJoin}
           onCancel={handlePreJoinCancel}
+        />
+      )}
+
+      {/* 회의실 LiveKit 오버레이 — admitted 후 zone=meeting 인 동안 표시 */}
+      {meetingChoices && state.selfZone === 'meeting' && (
+        <MeetingRoom
+          socket={socket}
+          active={true}
+          choices={meetingChoices}
+          onLeave={handleMeetingLeave}
+          onClose={handleMeetingClose}
         />
       )}
 
