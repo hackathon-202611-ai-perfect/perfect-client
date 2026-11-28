@@ -96,14 +96,14 @@ export function LeaderInstructionModal({ onClose, onAssigned, pushToast }: Props
 
   return (
     <div style={overlay}>
-      <div style={modal} role="dialog" aria-modal="true" aria-label="업무 전송">
+      <div style={modal} role="dialog" aria-modal="true" aria-label="업무 요청">
         {/* 헤더 */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
           <div>
             <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--accent,#6c8cff)', margin: 0 }}>
-              업무 지시
+              업무 요청
             </p>
-            <h2 style={{ margin: '4px 0 0', fontSize: 18 }}>업무 전송하기</h2>
+            <h2 style={{ margin: '4px 0 0', fontSize: 18 }}>업무 요청하기</h2>
           </div>
           <button type="button" className="icon-btn lg" onClick={onClose} aria-label="닫기" style={{ fontSize: 20 }}>x</button>
         </div>
@@ -276,7 +276,7 @@ export function LeaderInstructionModal({ onClose, onAssigned, pushToast }: Props
           >
             {submitting
               ? <><span className="spinner" style={{ width: 18, height: 18, borderWidth: 2 }} /> 전송 중...</>
-              : '업무 전송하기'}
+              : '업무 요청하기'}
           </button>
         </div>
       </div>

@@ -62,7 +62,7 @@ export function BottomBar({ mapId, zoom, onZoomStep, coins, questOpen, onQuestTo
         </button>
         <span className="office-coins-badge">💰 {coins}</span>
         {onInstructClick && (
-          <button type="button" className="office-btn" onClick={onInstructClick}>📋 업무 지시</button>
+          <button type="button" className="office-btn" onClick={onInstructClick}>📋 업무 요청</button>
         )}
         {onChecklistClick && (
           <button
