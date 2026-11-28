@@ -1,15 +1,15 @@
-// 아바타 상점: 머리 스타일, 액세서리, 신발 색상 아이템 구매
+// 아바타 상점: 머리 스타일, 액세서리, 신발 색상 아이템 구매 (서버 DB 기반)
 import { useState } from 'react';
 import type { Appearance } from '@office/shared';
-import { SHOP_ITEMS, type ShopCategory, addOwnedId, isOwned } from '../lib/shopItems';
-import { spendCoins } from '../lib/wallet';
+import { SHOP_ITEMS, type ShopCategory, buyItem, isOwned } from '../lib/shopItems';
 import AvatarPreview from './AvatarPreview';
 
 interface Props {
   appearance: Appearance;
   coins: number;
+  ownedIds: string[];
   onCoinsChange: (coins: number) => void;
-  onOwnershipChange: () => void;
+  onOwnershipChange: (ids: string[]) => void;
 }
 
 const CATEGORY_LABELS: Record<ShopCategory, string> = {
@@ -18,24 +18,25 @@ const CATEGORY_LABELS: Record<ShopCategory, string> = {
   shoe: '신발',
 };
 
-export default function AvatarShop({ appearance, coins, onCoinsChange, onOwnershipChange }: Props) {
+export default function AvatarShop({ appearance, coins, ownedIds, onCoinsChange, onOwnershipChange }: Props) {
   const [category, setCategory] = useState<ShopCategory>('hair');
   const [buyMsg, setBuyMsg] = useState<string | null>(null);
 
   const items = SHOP_ITEMS.filter((i) => i.category === category);
 
-  const handleBuy = (id: string, price: number, label: string) => {
-    if (isOwned(id)) return;
-    if (!spendCoins(price)) {
+  const handleBuy = async (id: string, price: number, label: string) => {
+    if (isOwned(id, ownedIds)) return;
+    try {
+      const { coins: newCoins, already } = await buyItem(id, price);
+      if (already) return;
+      onCoinsChange(newCoins);
+      onOwnershipChange([...ownedIds, id]);
+      setBuyMsg(`${label} 구매 완료!`);
+      setTimeout(() => setBuyMsg(null), 2000);
+    } catch {
       setBuyMsg(`코인이 부족해요 (필요: ${price})`);
       setTimeout(() => setBuyMsg(null), 2000);
-      return;
     }
-    addOwnedId(id);
-    onCoinsChange(coins - price);
-    onOwnershipChange();
-    setBuyMsg(`${label} 구매 완료!`);
-    setTimeout(() => setBuyMsg(null), 2000);
   };
 
   const previewFor = (item: { category: ShopCategory; value: string }): Appearance => {
@@ -66,7 +67,7 @@ export default function AvatarShop({ appearance, coins, onCoinsChange, onOwnersh
 
       <div className="shop-grid">
         {items.map((item) => {
-          const owned = isOwned(item.id);
+          const owned = isOwned(item.id, ownedIds);
           const preview = previewFor(item);
           return (
             <div key={item.id} className={`shop-item${owned ? ' owned' : ''}`}>

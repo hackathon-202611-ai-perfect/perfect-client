@@ -1,5 +1,5 @@
-// 퀘스트 시스템: 접속시간·앉기 등 목표를 달성하면 코인 지급
-import { addCoins } from './wallet';
+// 퀘스트 시스템: 접속시간·앉기 등 목표를 달성하면 코인 지급 (서버 DB 기반)
+import { walletApi } from './walletApi';
 
 export type QuestId = 'session_5m' | 'session_30m' | 'session_60m' | 'sit_desk' | 'sit_3times';
 
@@ -61,23 +61,11 @@ export const QUESTS: Quest[] = [
   },
 ];
 
-const CLAIMED_KEY = 'office.claimedQuests';
-
-export function getClaimedIds(): QuestId[] {
-  try {
-    const raw = localStorage.getItem(CLAIMED_KEY);
-    if (raw) return JSON.parse(raw) as QuestId[];
-  } catch {}
-  return [];
+export async function claimQuest(id: QuestId, reward: number): Promise<number> {
+  const result = await walletApi.claimQuest(id, reward);
+  return result.coins;
 }
 
-export function claimQuest(id: QuestId, reward: number): number {
-  const claimed = getClaimedIds();
-  if (claimed.includes(id)) return 0;
-  localStorage.setItem(CLAIMED_KEY, JSON.stringify([...claimed, id]));
-  return addCoins(reward);
-}
-
-export function isClaimed(id: QuestId): boolean {
-  return getClaimedIds().includes(id);
+export function isClaimed(id: QuestId, claimedIds: QuestId[]): boolean {
+  return claimedIds.includes(id);
 }

@@ -1,31 +1,30 @@
-// 퀘스트 패널: 접속시간/앉기 등 목표 달성 시 코인 지급
-import { useEffect, useState } from 'react';
-import { QUESTS, claimQuest, getClaimedIds, isClaimed, type QuestId, type QuestProgress } from '../../lib/quests';
+// 퀘스트 패널: 접속시간/앉기 등 목표 달성 시 코인 지급 (서버 DB 기반)
+import { useState } from 'react';
+import { QUESTS, claimQuest, isClaimed, type QuestId, type QuestProgress } from '../../lib/quests';
 
 interface Props {
   sessionSeconds: number;
   sitCount: number;
+  claimedIds: QuestId[];
   onCoinsChange: (coins: number) => void;
+  onClaimedChange: (ids: QuestId[]) => void;
   onClose: () => void;
 }
 
-export function QuestPanel({ sessionSeconds, sitCount, onCoinsChange, onClose }: Props) {
-  const [claimedIds, setClaimedIds] = useState<QuestId[]>(() => getClaimedIds());
+export function QuestPanel({ sessionSeconds, sitCount, claimedIds, onCoinsChange, onClaimedChange, onClose }: Props) {
   const [toast, setToast] = useState<string | null>(null);
-
-  useEffect(() => {
-    setClaimedIds(getClaimedIds());
-  }, [sessionSeconds, sitCount]);
 
   const progress: QuestProgress = { sessionSeconds, sitCount, claimedIds };
 
-  const handleClaim = (id: QuestId, reward: number, label: string) => {
-    if (isClaimed(id)) return;
-    const newCoins = claimQuest(id, reward);
-    setClaimedIds(getClaimedIds());
-    onCoinsChange(newCoins);
-    setToast(`${label} 완료! +${reward}코인`);
-    setTimeout(() => setToast(null), 2000);
+  const handleClaim = async (id: QuestId, reward: number, label: string) => {
+    if (isClaimed(id, claimedIds)) return;
+    try {
+      const newCoins = await claimQuest(id, reward);
+      onCoinsChange(newCoins);
+      onClaimedChange([...claimedIds, id]);
+      setToast(`${label} 완료! +${reward}코인`);
+      setTimeout(() => setToast(null), 2000);
+    } catch {}
   };
 
   return (
