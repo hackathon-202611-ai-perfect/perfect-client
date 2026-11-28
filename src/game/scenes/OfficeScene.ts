@@ -98,6 +98,13 @@ export class OfficeScene extends Phaser.Scene {
     const { bus } = this.deps;
     this.cleanups.push(
       bus.on('zoom:step', (d) => this.setZoom(this.zoom + d * ZOOM_STEP)),
+      bus.on('go:restroom', () => {
+        const idx = this.map.tiles.indexOf('restroom');
+        if (idx === -1) return;
+        const gx = idx % this.map.width;
+        const gy = Math.floor(idx / this.map.width);
+        this.local.teleport(gx * TILE_SIZE + TILE_SIZE / 2, gy * TILE_SIZE + TILE_SIZE / 2);
+      }),
       bus.on('session:reset', (s) => {
         this.applyMap(s.map);
         this.remotes.clear();

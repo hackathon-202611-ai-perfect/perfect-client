@@ -14,6 +14,9 @@ export const TILE_COLORS = {
   pot: '#c4653d', potDark: '#93472a', leaf: '#3fbf6b', leafDark: '#2a8f50',
   spawn: '#3ccf91', spawnDark: '#23946a',
   partition: '#8893b0', partitionDark: '#5c6480',
+  restroom: '#c8dde8', restroomEdge: '#8aaabe',
+  toilet: '#e8edf2', toiletDark: '#c0c8d4',
+  sink: '#d0dce6', sinkDark: '#9ab0c0',
 } as const;
 
 type Painter = (r: (px: number, py: number, pw: number, ph: number, c: string) => void) => void;
@@ -80,6 +83,20 @@ const painters: Record<Exclude<TileKind, 'floor'>, Painter> = {
   partition_line: (r) => {
     r(0, 7, 16, 2, TILE_COLORS.partition);
     r(0, 7, 16, 1, TILE_COLORS.partitionDark);
+  },
+  restroom: (r) => {
+    r(0, 0, 16, 16, TILE_COLORS.restroom);
+    r(0, 0, 16, 1, TILE_COLORS.restroomEdge);
+    r(0, 0, 1, 16, TILE_COLORS.restroomEdge);
+    // 변기
+    r(2, 2, 5, 6, TILE_COLORS.toilet);
+    r(2, 2, 5, 1, TILE_COLORS.toiletDark);
+    r(3, 7, 3, 2, TILE_COLORS.toiletDark);
+    // 세면대
+    r(10, 3, 5, 4, TILE_COLORS.sink);
+    r(10, 3, 5, 1, TILE_COLORS.sinkDark);
+    r(11, 7, 3, 1, TILE_COLORS.sinkDark);
+    r(12, 1, 1, 2, TILE_COLORS.sinkDark);
   },
 };
 

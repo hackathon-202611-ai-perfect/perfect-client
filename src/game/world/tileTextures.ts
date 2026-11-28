@@ -29,6 +29,14 @@ const C = {
   shadow: 'rgba(0,0,0,0.18)',
   partition: '#8893b0',
   partitionDark: '#5c6480',
+  restroomA: '#c0d6e2',
+  restroomB: '#b4cad8',
+  restroomEdge: 'rgba(0,0,0,0.08)',
+  toilet: '#e8edf2',
+  toiletDark: '#c0c8d4',
+  sink: '#d0dce6',
+  sinkDark: '#9ab0c0',
+  faucet: '#7a9aad',
 } as const;
 
 /** 주변 정보(벽 높이감) + 회전 */
@@ -169,6 +177,29 @@ function drawPartitionLine(ctx: CanvasRenderingContext2D, x: number, y: number, 
   ctx.restore();
 }
 
+function drawRestroom(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, gx: number, gy: number) {
+  const p = s / 32;
+  ctx.fillStyle = (gx + gy) % 2 === 0 ? C.restroomA : C.restroomB;
+  ctx.fillRect(x, y, s, s);
+  ctx.fillStyle = C.restroomEdge;
+  ctx.fillRect(x, y + s - 1, s, 1);
+  ctx.fillRect(x + s - 1, y, 1, s);
+  // 변기
+  ctx.fillStyle = C.toilet;
+  ctx.fillRect(x + 4 * p, y + 4 * p, 10 * p, 12 * p);
+  ctx.fillStyle = C.toiletDark;
+  ctx.fillRect(x + 4 * p, y + 4 * p, 10 * p, 2 * p);
+  ctx.fillRect(x + 6 * p, y + 15 * p, 6 * p, 3 * p);
+  // 세면대
+  ctx.fillStyle = C.sink;
+  ctx.fillRect(x + 20 * p, y + 6 * p, 10 * p, 8 * p);
+  ctx.fillStyle = C.sinkDark;
+  ctx.fillRect(x + 20 * p, y + 6 * p, 10 * p, 2 * p);
+  ctx.fillStyle = C.faucet;
+  ctx.fillRect(x + 24 * p, y + 2 * p, 2 * p, 4 * p);
+  ctx.fillRect(x + 22 * p, y + 14 * p, 6 * p, 2 * p);
+}
+
 /** 셀 하나를 (x, y) 픽셀 위치에 그린다. gx/gy 는 격자 좌표(체크 무늬용) */
 export function drawTile(
   ctx: CanvasRenderingContext2D,
@@ -190,6 +221,9 @@ export function drawTile(
       return;
     case 'meeting':
       drawMeeting(ctx, x, y, s, gx, gy);
+      return;
+    case 'restroom':
+      drawRestroom(ctx, x, y, s, gx, gy);
       return;
     default:
       drawFloor(ctx, x, y, s, gx, gy);

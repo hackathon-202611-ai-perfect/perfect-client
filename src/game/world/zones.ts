@@ -4,15 +4,22 @@ import { FOOT_BOX_H } from '../constants';
 
 type GridMap = Pick<OfficeMap, 'width' | 'height' | 'tiles'>;
 
-/** 발 셀이 meeting → 'meeting', 상하좌우에 desk 가 있으면 'desk', 그 외 null */
+/** 발 셀이 meeting → 'meeting', restroom → 'restroom', 상하좌우에 desk → 'desk', 그 외 null */
 export function zoneAt(map: GridMap, x: number, y: number): ZoneKind {
   const gx = Math.floor(x / TILE_SIZE);
   const gy = Math.floor((y - FOOT_BOX_H / 2) / TILE_SIZE);
-  if (tileAt(map, gx, gy) === 'meeting') return 'meeting';
+  const tile = tileAt(map, gx, gy);
+  if (tile === 'meeting') return 'meeting';
+  if (tile === 'restroom') return 'restroom';
   const around: Array<[number, number]> = [[0, -1], [0, 1], [-1, 0], [1, 0]];
   if (around.some(([dx, dy]) => tileAt(map, gx + dx, gy + dy) === 'desk')) return 'desk';
   return null;
 }
 
 /** HUD 표시용 한국어 이름 */
-export const zoneLabel = (z: ZoneKind): string => (z === 'meeting' ? '회의실' : z === 'desk' ? '내 자리' : '로비');
+export const zoneLabel = (z: ZoneKind): string => {
+  if (z === 'meeting') return '회의실';
+  if (z === 'desk') return '내 자리';
+  if (z === 'restroom') return '화장실';
+  return '자리비움';
+};
