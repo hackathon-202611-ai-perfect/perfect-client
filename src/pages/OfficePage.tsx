@@ -204,7 +204,6 @@ export default function OfficePage() {
 
       {modalOpen && (
         <LeaderInstructionModal
-          members={[]}
           onClose={() => setModalOpen(false)}
           onAssigned={() => {}}
           pushToast={pushToast}
