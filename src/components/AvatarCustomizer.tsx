@@ -1,7 +1,7 @@
 // 아바타 외형 편집 폼: 소유한 아이템만 선택 가능 (서버 DB 기반, 3슬롯 액세서리)
 import type { Appearance, EyeAccessory, HairStyle, HeadAccessory, NeckAccessory } from '@office/shared';
 import { BOTTOM_SWATCHES, HAIR_SWATCHES, SKIN_SWATCHES, TOP_SWATCHES } from '../avatar/presets';
-import { getOwnedValues } from '../lib/shopItems';
+import { getItemByValue, getOwnedValues } from '../lib/shopItems';
 import AvatarPreview from './AvatarPreview';
 import OptionPicker from './OptionPicker';
 import SwatchPicker from './SwatchPicker';
@@ -23,10 +23,10 @@ export default function AvatarCustomizer({ value, onChange, ownedIds }: Props) {
   const ownedNeckValues = getOwnedValues('neck', ownedIds);
   const ownedShoeValues = getOwnedValues('shoe', ownedIds);
 
-  const hairOptions = ownedHairValues.map((v) => ({ value: v as HairStyle, label: v }));
-  const eyeOptions = ownedEyeValues.map((v) => ({ value: v as EyeAccessory, label: v }));
-  const headOptions = ownedHeadValues.map((v) => ({ value: v as HeadAccessory, label: v }));
-  const neckOptions = ownedNeckValues.map((v) => ({ value: v as NeckAccessory, label: v }));
+  const hairOptions = ownedHairValues.map((v) => ({ value: v as HairStyle, label: getItemByValue('hair', v)?.label ?? v }));
+  const eyeOptions = ownedEyeValues.map((v) => ({ value: v as EyeAccessory, label: getItemByValue('eye', v)?.label ?? v }));
+  const headOptions = ownedHeadValues.map((v) => ({ value: v as HeadAccessory, label: getItemByValue('head', v)?.label ?? v }));
+  const neckOptions = ownedNeckValues.map((v) => ({ value: v as NeckAccessory, label: getItemByValue('neck', v)?.label ?? v }));
   const shoeSwatches = ownedShoeValues;
 
   return (
