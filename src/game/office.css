@@ -41,7 +41,14 @@
 .office-banner {
   align-self: center; padding: 8px 16px; border-radius: 999px; font-size: 14px; text-align: center;
   background: rgba(79, 139, 255, 0.9); color: #fff; box-shadow: 0 6px 20px rgba(79, 139, 255, 0.35);
+  display: flex; align-items: center; gap: 12px;
 }
+.office-banner__join {
+  background: #fff; color: #3a6ed8; border: none; border-radius: 999px;
+  padding: 4px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: background 0.15s;
+}
+.office-banner__join:hover { background: #e8f0ff; }
 
 .office-bottom { pointer-events: none !important; margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
 .office-actions, .office-zoom { display: flex; align-items: center; gap: 6px; padding: 6px; }
