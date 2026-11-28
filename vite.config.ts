@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => {
     server: {
       host: true,
       port: Number(env.PORT) || 5173,
-      fs: { allow: ['..'] }, // ../shared 소스 접근 허용
+      fs: { allow: ['.'] }, // ./shared 서브모듈 소스 접근 허용
       proxy: {
         '/api': api,
         '/socket.io': { target: api, ws: true },
