@@ -55,6 +55,7 @@ export default function AvatarShop({ appearance, coins, onCoinsChange, onOwnersh
         {(Object.keys(CATEGORY_LABELS) as ShopCategory[]).map((cat) => (
           <button
             key={cat}
+            type="button"
             className={`shop-tab${category === cat ? ' active' : ''}`}
             onClick={() => setCategory(cat)}
           >
@@ -81,6 +82,7 @@ export default function AvatarShop({ appearance, coins, onCoinsChange, onOwnersh
                 <span className="shop-item-owned">보유 중</span>
               ) : (
                 <button
+                  type="button"
                   className="shop-item-buy"
                   onClick={() => handleBuy(item.id, item.price, item.label)}
                   disabled={coins < item.price}

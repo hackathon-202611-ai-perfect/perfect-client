@@ -10,7 +10,7 @@ RUN npm ci --ignore-scripts
 COPY src/ ./src/
 COPY index.html tsconfig.json vite.config.ts ./
 
-RUN npm run build
+RUN npx vite build
 
 FROM nginx:alpine
 

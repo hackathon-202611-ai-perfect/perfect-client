@@ -9,7 +9,7 @@ import {
   STATUS_COLOR_DEFAULT,
   STATUS_COLOR_MEETING,
 } from '../constants';
-import { ensureAvatarTexture, idleFrame, walkAnimKey } from './avatarTexture';
+import { ensureAvatarTexture, ensureSittingTexture, idleFrame, sittingFrame, walkAnimKey } from './avatarTexture';
 
 export interface AvatarOptions {
   nickname: string;
@@ -25,12 +25,16 @@ export class Avatar extends Phaser.GameObjects.Container {
   private label: Phaser.GameObjects.Text;
   private dot?: Phaser.GameObjects.Arc;
   private texKey: string;
+  private sitTexKey: string | null = null;
+  private appearance: Appearance;
+  private isSitting = false;
   dir: Direction;
   moving = false;
 
   constructor(scene: Phaser.Scene, x: number, y: number, opts: AvatarOptions) {
     super(scene, x, y);
     this.dir = opts.dir;
+    this.appearance = opts.appearance;
     this.texKey = ensureAvatarTexture(scene, opts.appearance);
 
     const shadow = scene.add.ellipse(0, -1, 18, 6, 0x000000, 0.28);
@@ -68,6 +72,21 @@ export class Avatar extends Phaser.GameObjects.Container {
     else {
       this.sprite.stop();
       this.sprite.setFrame(idleFrame(dir));
+    }
+  }
+
+  /** 앉기/서기 모션 전환 */
+  setSitting(sitting: boolean): void {
+    if (sitting === this.isSitting) return;
+    this.isSitting = sitting;
+    if (sitting) {
+      if (!this.sitTexKey) {
+        this.sitTexKey = ensureSittingTexture(this.scene, this.appearance);
+      }
+      this.sprite.stop();
+      this.sprite.setTexture(this.sitTexKey, sittingFrame(this.dir));
+    } else {
+      this.sprite.setTexture(this.texKey, idleFrame(this.dir));
     }
   }
 

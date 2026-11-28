@@ -6,6 +6,8 @@ export type JoinOk = Extract<JoinAck, { ok: true }>;
 export interface BusEvents {
   /** 씬 → React: 내 구역이 바뀜 */
   'self:zone': ZoneKind;
+  /** 씬 → React: 앉기/서기 상태 변경 */
+  'self:sit': boolean;
   /** 씬 → React: 줌 값이 바뀜 */
   'zoom:changed': number;
   /** React → 씬: 줌 단계 변경 (+1 / -1) */

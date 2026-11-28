@@ -2,7 +2,7 @@
 import Phaser from 'phaser';
 import type { Direction } from '@office/shared';
 
-type KeyMap = Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd', Phaser.Input.Keyboard.Key>;
+type KeyMap = Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'space', Phaser.Input.Keyboard.Key>;
 
 /** 지금 사용자가 HTML 입력 요소에 타이핑 중인지 */
 export function isTypingInDom(): boolean {
@@ -21,7 +21,7 @@ export class KeyboardInput {
     const K = Phaser.Input.Keyboard.KeyCodes;
     // enableCapture=false: 브라우저 기본 동작(입력창 커서 이동 등)을 막지 않음
     this.keys = kb.addKeys(
-      { up: K.UP, down: K.DOWN, left: K.LEFT, right: K.RIGHT, w: K.W, a: K.A, s: K.S, d: K.D },
+      { up: K.UP, down: K.DOWN, left: K.LEFT, right: K.RIGHT, w: K.W, a: K.A, s: K.S, d: K.D, space: K.SPACE },
       false,
     ) as KeyMap;
   }
@@ -33,6 +33,12 @@ export class KeyboardInput {
     const x = (k.right.isDown || k.d.isDown ? 1 : 0) - (k.left.isDown || k.a.isDown ? 1 : 0);
     const y = (k.down.isDown || k.s.isDown ? 1 : 0) - (k.up.isDown || k.w.isDown ? 1 : 0);
     return { x, y };
+  }
+
+  /** 이번 프레임에 스페이스바를 막 눌렀는지 (isTypingInDom 이면 무시) */
+  spaceJustPressed(): boolean {
+    if (!this.keys || isTypingInDom()) return false;
+    return Phaser.Input.Keyboard.JustDown(this.keys.space);
   }
 }
 

@@ -23,6 +23,7 @@ export class LocalPlayer {
   private tapTarget: { x: number; y: number } | null = null;
   private sent: SentState;
   private zone: ZoneKind;
+  private sitting = false;
 
   constructor(
     scene: Phaser.Scene,
@@ -53,6 +54,26 @@ export class LocalPlayer {
   }
 
   update(deltaMs: number, now: number): void {
+    // 스페이스바: desk 구역에서만 앉기/서기 토글
+    if (this.input.spaceJustPressed()) {
+      if (this.zone === 'desk' || this.sitting) {
+        this.sitting = !this.sitting;
+        this.bus.emit('self:sit', this.sitting);
+        window.dispatchEvent(new CustomEvent('office:sit', { detail: this.sitting }));
+        this.avatar.setSitting(this.sitting);
+        if (this.sitting) {
+          this.tapTarget = null;
+          this.avatar.setMotion(this.avatar.dir, false);
+        }
+      }
+    }
+
+    // 앉아 있으면 이동 불가
+    if (this.sitting) {
+      this.sendIfNeeded(now, false);
+      return;
+    }
+
     const dt = Math.min(deltaMs, 100) / 1000;
     let { x: vx, y: vy } = this.input.vector();
     if (vx !== 0 || vy !== 0) this.tapTarget = null;

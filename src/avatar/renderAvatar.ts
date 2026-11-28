@@ -88,6 +88,62 @@ export function buildAvatarSheet(a: Appearance, scale = 1): HTMLCanvasElement {
   return c;
 }
 
+/** 앉기 포즈 한 프레임: 다리를 접고 몸 전체를 아래로 내린 모습 */
+function composeSittingFrame(a: Appearance, dir: Direction): PixelGrid {
+  if (dir === 'left') return composeSittingFrame(a, 'right').mirrorX();
+  const p = makePalette(a);
+  const pose = makePose(dir, 0);
+  const g = new PixelGrid(FRAME_W, FRAME_H);
+
+  const sitDrop = 6;
+  // 접힌 다리 (짧게 + 아래로 내림)
+  if (dir === 'right') {
+    // 옆: 무릎을 구부린 형태
+    g.rect(12, 38 + sitDrop, 8, 3, p.bottom);
+    g.rect(12, 41 + sitDrop, 5, 2, p.shoe);
+    g.rect(13, 41 + sitDrop, 3, 1, p.shoeLight);
+  } else {
+    // 정면/뒷면: 양 다리를 나란히 접은 형태
+    g.rect(10, 38 + sitDrop, 5, 3, p.bottom);
+    g.rect(17, 38 + sitDrop, 5, 3, p.bottom);
+    g.rect(9, 41 + sitDrop, 6, 2, p.shoe);
+    g.rect(10, 41 + sitDrop, 3, 1, p.shoeLight);
+    g.rect(17, 41 + sitDrop, 6, 2, p.shoe);
+    g.rect(18, 41 + sitDrop, 3, 1, p.shoeLight);
+    g.rect(14, 38 + sitDrop, 1, 2, p.bottomShade);
+    g.rect(17, 38 + sitDrop, 1, 2, p.bottomShade);
+  }
+
+  // 상체 (drop만큼 아래로)
+  g.dy = sitDrop;
+  if (dir === 'right') drawTorsoSide(g, p, pose);
+  else drawTorsoFrontBack(g, p, pose, dir === 'up');
+  drawHead(g, p, a, pose);
+  drawHair(g, p, a.hairStyle, pose);
+  drawAccessory(g, p, a.accessory, pose);
+  g.dy = 0;
+
+  g.outline(p.outline);
+  return g;
+}
+
+/** 앉기 프레임을 4방향(down/left/right/up) 1프레임씩 담은 시트 */
+export function buildSittingSheet(a: Appearance, scale = 1): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = FRAME_W * scale;
+  c.height = DIRECTIONS.length * FRAME_H * scale;
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+  DIRECTIONS.forEach((d, row) => {
+    const g = d === 'left' ? composeSittingFrame(a, 'right').mirrorX() : composeSittingFrame(a, d);
+    g.blit(ctx, 0, row * FRAME_H * scale, scale);
+  });
+  return c;
+}
+
+/** 앉기 텍스처 키 */
+export const sittingKey = (a: Appearance) => appearanceKey(a) + '_sit';
+
 /** 아바타 외형으로 만든 고유 텍스처 키 (Phaser 텍스처 캐시용) */
 export const appearanceKey = (a: Appearance) =>
   'avatar_' + [a.skin, a.hairStyle, a.hairColor, a.top, a.bottom, a.accessory, a.shoeColor ?? '2a2433'].join('_').replace(/#/g, '');

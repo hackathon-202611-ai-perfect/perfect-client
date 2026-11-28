@@ -7,6 +7,9 @@ interface Props {
   mapId: string;
   zoom: number;
   onZoomStep: (d: number) => void;
+  coins: number;
+  questOpen: boolean;
+  onQuestToggle: () => void;
   onInstructClick?: () => void;
   onChecklistClick?: () => void;
   checklistOpen?: boolean;
@@ -28,7 +31,7 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function BottomBar({ mapId, zoom, onZoomStep, onInstructClick, onChecklistClick, checklistOpen }: Props) {
+export function BottomBar({ mapId, zoom, onZoomStep, coins, questOpen, onQuestToggle, onInstructClick, onChecklistClick, checklistOpen }: Props) {
   const navigate = useNavigate();
   const [copied, setCopied] = useState<'ok' | 'fail' | null>(null);
   useEffect(() => {
@@ -48,6 +51,14 @@ export function BottomBar({ mapId, zoom, onZoomStep, onInstructClick, onChecklis
         <button type="button" className="office-btn office-btn--primary" onClick={invite}>
           {copied === 'ok' ? '복사됨!' : copied === 'fail' ? '복사 실패' : '초대 링크 복사'}
         </button>
+        <button
+          type="button"
+          className={`office-btn office-btn--quest${questOpen ? ' is-active' : ''}`}
+          onClick={onQuestToggle}
+        >
+          퀘스트
+        </button>
+        <span className="office-coins-badge">💰 {coins}</span>
         {onInstructClick && (
           <button type="button" className="office-btn" onClick={onInstructClick}>📋 업무 지시</button>
         )}
