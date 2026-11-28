@@ -1,9 +1,19 @@
-// 회의실 안에 있을 때 화면 상단에 뜨는 안내 배너: 카메라·마이크 상태를 문구에 반영한다.
+// 회의실 안에 있을 때 화면 상단에 뜨는 안내 배너: 카메라·마이크·LiveKit 연결 상태를 문구에 반영한다.
 import type { MediaStatus } from '../media/useMeetingMedia';
+import type { RoomConnectionStatus } from '../media/useMeetingRoom';
 
 interface MeetingBannerProps {
   cameraStatus: MediaStatus;
   micStatus: MediaStatus;
+  roomStatus?: RoomConnectionStatus;
+  roomError?: string | null;
+}
+
+function resolveRoomMessage(roomStatus: RoomConnectionStatus, roomError: string | null): string | null {
+  if (roomStatus === 'failed') return roomError ?? '회의 서버에 연결할 수 없습니다';
+  if (roomStatus === 'reconnecting') return '회의 서버 재연결 중...';
+  if (roomStatus === 'disconnected') return '회의 연결이 끊겼습니다';
+  return null;
 }
 
 function resolveBannerMessage(cam: MediaStatus, mic: MediaStatus): string {
@@ -27,8 +37,10 @@ function resolveBannerMessage(cam: MediaStatus, mic: MediaStatus): string {
   return '';
 }
 
-export function MeetingBanner({ cameraStatus, micStatus }: MeetingBannerProps) {
-  const message = resolveBannerMessage(cameraStatus, micStatus);
+export function MeetingBanner({ cameraStatus, micStatus, roomStatus = 'idle', roomError = null }: MeetingBannerProps) {
+  const roomMessage = resolveRoomMessage(roomStatus, roomError);
+  const mediaMessage = resolveBannerMessage(cameraStatus, micStatus);
+  const message = roomMessage ?? mediaMessage;
   return (
     <div className="office-banner" role="status">
       <strong>회의실</strong>
