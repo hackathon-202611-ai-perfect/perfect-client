@@ -12,6 +12,8 @@ export interface BusEvents {
   'zoom:changed': number;
   /** React → 씬: 줌 단계 변경 (+1 / -1) */
   'zoom:step': number;
+  /** React → 씬: 화장실로 이동 */
+  'go:restroom': void;
   /** React → 씬: 재접속 등으로 세션 상태를 새로 받음 */
   'session:reset': JoinOk;
   /** 씬 → React: 내 캐릭터가 meeting 경계에서 막힘 — PreJoin 팝업을 열 것 */

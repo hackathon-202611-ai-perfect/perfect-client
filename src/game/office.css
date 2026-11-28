@@ -23,7 +23,8 @@
 .office-zone { flex: none; font-size: 12px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
 .office-zone--meeting { background: rgba(79, 139, 255, 0.22); color: #9fc0ff; }
 .office-zone--desk { background: rgba(255, 181, 71, 0.2); color: #ffd08a; }
-.office-zone--lobby { background: rgba(60, 207, 145, 0.18); color: #8ff0c4; }
+.office-zone--lobby { background: rgba(140, 150, 170, 0.22); color: #9aa0bd; }
+.office-zone--restroom { background: rgba(140, 180, 210, 0.22); color: #a0c4de; }
 
 .office-players { width: 240px; max-width: 45vw; overflow: hidden; }
 .office-players__head {
@@ -209,3 +210,17 @@
 @media (max-width: 640px) {
   .office-chat { width: 280px; height: 260px; }
 }
+
+/* 화장실 버튼 (양쪽 측면 상단) */
+.office-restroom-btn {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 1;
+  writing-mode: vertical-rl; text-orientation: mixed;
+  padding: 10px 4px; border-radius: 0 8px 8px 0;
+  background: rgba(140, 180, 210, 0.7); border: 1px solid rgba(140, 180, 210, 0.4);
+  color: #fff; font-size: 12px; font-weight: 600; cursor: pointer;
+  backdrop-filter: blur(4px); letter-spacing: 0.15em;
+  pointer-events: auto;
+}
+.office-restroom-btn:hover { background: rgba(100, 160, 200, 0.95); }
+.office-restroom-btn--left { left: 0; border-left: none; border-radius: 0 8px 8px 0; }
+.office-restroom-btn--right { right: 0; border-right: none; border-radius: 8px 0 0 8px; }

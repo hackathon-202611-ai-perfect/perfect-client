@@ -5,7 +5,8 @@ import { DEFAULT_APPEARANCE, NICKNAME_MAX, type Appearance, type OfficeMap } fro
 import { api } from '../lib/api';
 import { loadProfile, saveProfile } from '../lib/profile';
 import { randomAppearance } from '../avatar/presets';
-import { collectIdleReward, startIdleTimer } from '../lib/wallet';
+import { walletApi, type WalletData } from '../lib/walletApi';
+import { getOwnedIdsFromList } from '../lib/shopItems';
 import AppHeader from '../components/AppHeader';
 import { SERVER_DOWN_MESSAGE, friendlyError } from '../components/friendlyError';
 import AvatarCustomizer from '../components/AvatarCustomizer';
@@ -22,8 +23,8 @@ export default function JoinPage() {
   const [nickname, setNickname] = useState(() => loadProfile()?.nickname ?? '');
   const [appearance, setAppearance] = useState<Appearance>(() => loadProfile()?.appearance ?? DEFAULT_APPEARANCE);
   const [tab, setTab] = useState<Tab>('customize');
-  const [coins, setCoins] = useState(() => collectIdleReward());
-  const [ownedVersion, setOwnedVersion] = useState(0);
+  const [coins, setCoins] = useState(0);
+  const [ownedIds, setOwnedIds] = useState<string[]>([]);
 
   useEffect(() => {
     let alive = true;
@@ -35,7 +36,10 @@ export default function JoinPage() {
   }, [mapId]);
 
   useEffect(() => {
-    return startIdleTimer((c) => setCoins(c));
+    walletApi.load().then((data: WalletData) => {
+      setCoins(data.coins);
+      setOwnedIds(getOwnedIdsFromList(data.ownedItems));
+    }).catch(() => {});
   }, []);
 
   const trimmed = nickname.trim();
@@ -107,13 +111,14 @@ export default function JoinPage() {
           </div>
 
           {tab === 'customize' ? (
-            <AvatarCustomizer value={appearance} onChange={setAppearance} ownedVersion={ownedVersion} />
+            <AvatarCustomizer value={appearance} onChange={setAppearance} ownedIds={ownedIds} />
           ) : (
             <AvatarShop
               appearance={appearance}
               coins={coins}
+              ownedIds={ownedIds}
               onCoinsChange={setCoins}
-              onOwnershipChange={() => setOwnedVersion((v) => v + 1)}
+              onOwnershipChange={setOwnedIds}
             />
           )}
 

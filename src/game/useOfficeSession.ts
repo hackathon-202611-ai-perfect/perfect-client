@@ -162,5 +162,6 @@ export function useOfficeSession(
     admitMeeting: () => busRef.current?.emit('meeting:admit', undefined),
     /** PreJoin 열림/닫힘 → Phaser 키보드 동결/해제 */
     freezeInput: (freeze: boolean) => busRef.current?.emit('input:freeze', freeze),
+    goRestroom: () => busRef.current?.emit('go:restroom', undefined as never),
   };
 }
