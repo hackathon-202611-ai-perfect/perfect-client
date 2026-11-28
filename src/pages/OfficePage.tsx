@@ -1,5 +1,5 @@
 // /office/:mapId — 프로필 확인 후 Phaser 오피스에 접속하고 HUD 를 캔버스 위에 띄운다.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { loadProfile } from '../lib/profile';
 import { getCoins } from '../lib/wallet';
@@ -17,6 +17,8 @@ import { LeaderInstructionModal } from '../checklist/LeaderInstructionModal';
 import { MemberChecklistCard } from '../checklist/MemberChecklistCard';
 import { ToastStack } from '../checklist/ToastStack';
 import { useToast } from '../checklist/useToast';
+import { PreJoinModal } from '../game/meeting/PreJoinModal';
+import type { LocalUserChoices } from '@livekit/components-react';
 import '../game/office.css';
 
 export default function OfficePage() {
@@ -26,22 +28,58 @@ export default function OfficePage() {
     return p && p.nickname.trim() ? p : null;
   }, [mapId]);
   const containerRef = useRef<HTMLDivElement>(null);
-  const { state, socket, messages, sendChat, retry, zoomStep } = useOfficeSession(mapId, profile, containerRef);
+  const { state, socket, messages, sendChat, retry, zoomStep, admitMeeting, freezeInput } = useOfficeSession(mapId, profile, containerRef);
 
-  const [sessionSeconds, setSessionSeconds] = useState(0);
+  const sessionSecondsRef = useRef(0);
   const [sitCount, setSitCount] = useState(0);
   const [sitting, setSitting] = useState(false);
   const [coins, setCoins] = useState(() => getCoins());
   const [questOpen, setQuestOpen] = useState(false);
+  // QuestPanel 에 넘기는 snapshot — QuestPanel 이 열릴 때만 갱신, 1초 타이머가 OfficePage 를 다시 그리지 않음
+  const [questSnapshot, setQuestSnapshot] = useState({ sessionSeconds: 0, sitCount: 0 });
+
+  const handlePreJoin = useCallback((choices: LocalUserChoices) => {
+    setMeetingChoices(choices);
+    setPreJoinOpen(false);
+    admitMeeting();
+    freezeInput(false);
+  }, [admitMeeting, freezeInput]);
+
+  const handlePreJoinCancel = useCallback(() => {
+    setPreJoinOpen(false);
+    freezeInput(false);
+  }, [freezeInput]);
 
   const { toasts, push: pushToast, dismiss } = useToast();
   const [modalOpen, setModalOpen] = useState(false);
   const [checklistOpen, setChecklistOpen] = useState(false);
+  const [preJoinOpen, setPreJoinOpen] = useState(false);
+  const [meetingChoices, setMeetingChoices] = useState<LocalUserChoices | null>(null);
 
-  // 접속 시간 카운터 (ready 단계에서만 카운트)
+  // meeting 경계 접촉 → PreJoin 팝업 열기 + Phaser 입력 동결
+  const prevKnockRef = useRef(0);
+  useEffect(() => {
+    if (state.meetingKnock > prevKnockRef.current && !preJoinOpen && !meetingChoices) {
+      prevKnockRef.current = state.meetingKnock;
+      setPreJoinOpen(true);
+      freezeInput(true);
+    }
+  }, [state.meetingKnock, preJoinOpen, meetingChoices, freezeInput]);
+
+  // meeting zone 이탈 시 허가 초기화
+  useEffect(() => {
+    if (state.selfZone !== 'meeting') {
+      setMeetingChoices(null);
+      prevKnockRef.current = state.meetingKnock;
+    }
+  // meetingKnock 변화는 여기서 무시
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.selfZone]);
+
+  // 접속 시간 카운터 — ref 에만 쌓아 OfficePage 재렌더 없음
   useEffect(() => {
     if (state.phase !== 'ready') return;
-    const id = setInterval(() => setSessionSeconds((n) => n + 1), 1000);
+    const id = setInterval(() => { sessionSecondsRef.current += 1; }, 1000);
     return () => clearInterval(id);
   }, [state.phase]);
 
@@ -71,12 +109,14 @@ export default function OfficePage() {
             <SessionTimer />
             <PlayerList players={state.players} selfId={state.selfId} selfZone={state.selfZone} />
           </div>
-          {state.selfZone === 'meeting' && <MeetingBanner />}
+          {state.selfZone === 'meeting' && !preJoinOpen && (
+            <MeetingBanner onJoinClick={() => { setPreJoinOpen(true); freezeInput(true); }} />
+          )}
           <SitHint zone={state.selfZone} sitting={sitting} />
           {questOpen && (
             <QuestPanel
-              sessionSeconds={sessionSeconds}
-              sitCount={sitCount}
+              sessionSeconds={questSnapshot.sessionSeconds}
+              sitCount={questSnapshot.sitCount}
               onCoinsChange={setCoins}
               onClose={() => setQuestOpen(false)}
             />
@@ -102,12 +142,25 @@ export default function OfficePage() {
             onZoomStep={zoomStep}
             coins={coins}
             questOpen={questOpen}
-            onQuestToggle={() => setQuestOpen((v) => !v)}
+            onQuestToggle={() => {
+              setQuestOpen((v) => {
+                if (!v) setQuestSnapshot({ sessionSeconds: sessionSecondsRef.current, sitCount });
+                return !v;
+              });
+            }}
             onInstructClick={() => setModalOpen(true)}
             onChecklistClick={() => setChecklistOpen((v) => !v)}
             checklistOpen={checklistOpen}
           />
         </div>
+      )}
+
+      {preJoinOpen && (
+        <PreJoinModal
+          nickname={profile.nickname}
+          onJoin={handlePreJoin}
+          onCancel={handlePreJoinCancel}
+        />
       )}
 
       <SessionOverlay phase={state.phase} error={state.error} onRetry={retry} />

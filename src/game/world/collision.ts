@@ -4,7 +4,25 @@ import { FOOT_BOX_H, FOOT_BOX_W } from '../constants';
 
 type GridMap = Pick<OfficeMap, 'width' | 'height' | 'tiles'>;
 
-/** 발 중앙 (x, y) 에 섰을 때 발 박스가 막힌 칸/맵 밖과 겹치는지 */
+/** 발 박스 안에 meeting 타일이 한 칸이라도 있는지 — 입장 게이트 판정에 사용 */
+export function touchesMeeting(map: GridMap, x: number, y: number): boolean {
+  const left = x - FOOT_BOX_W / 2;
+  const right = x + FOOT_BOX_W / 2 - 0.01;
+  const top = y - FOOT_BOX_H;
+  const bottom = y - 0.01;
+  const x0 = Math.max(0, Math.floor(left / TILE_SIZE));
+  const x1 = Math.min(map.width - 1, Math.floor(right / TILE_SIZE));
+  const y0 = Math.max(0, Math.floor(top / TILE_SIZE));
+  const y1 = Math.min(map.height - 1, Math.floor(bottom / TILE_SIZE));
+  for (let gy = y0; gy <= y1; gy++) {
+    for (let gx = x0; gx <= x1; gx++) {
+      if (tileAt(map, gx, gy) === 'meeting') return true;
+    }
+  }
+  return false;
+}
+
+/** 발 중앙 (x,y) 에 섰을 때 발 박스가 막힌 칸/맵 밖과 겹치는지 */
 export function isBlocked(map: GridMap, x: number, y: number): boolean {
   const left = x - FOOT_BOX_W / 2;
   const right = x + FOOT_BOX_W / 2 - 0.01;
