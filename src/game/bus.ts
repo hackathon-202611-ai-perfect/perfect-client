@@ -14,6 +14,8 @@ export interface BusEvents {
   'zoom:step': number;
   /** React → 씬: 화장실로 이동 */
   'go:restroom': void;
+  /** React → 씬: 업무 배달 NPC 스폰 (task:assigned 수신 시) */
+  'task:delivery': { senderName: string; taskCount: number };
   /** React → 씬: 재접속 등으로 세션 상태를 새로 받음 */
   'session:reset': JoinOk;
 }

@@ -44,7 +44,7 @@ export default function OfficePage() {
   }, [member]);
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const { state, socket, messages, sendChat, retry, zoomStep, goRestroom } = useOfficeSession(mapId, profile, containerRef);
+  const { state, socket, messages, sendChat, retry, zoomStep, goRestroom, notifyDelivery } = useOfficeSession(mapId, profile, containerRef);
 
   const [sessionSeconds, setSessionSeconds] = useState(0);
   const [sitCount, setSitCount] = useState(0);
@@ -57,6 +57,29 @@ export default function OfficePage() {
   const { toasts, push: pushToast, dismiss } = useToast();
   const [modalOpen, setModalOpen] = useState(false);
   const [checklistOpen, setChecklistOpen] = useState(false);
+
+  // task:assigned → 내 할 일에 해당하면 배달 NPC 연출 + 토스트 + 체크리스트 오픈
+  useEffect(() => {
+    if (!socket || !state.selfId) return;
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const handler = (payload: any) => {
+      const myTasks = Array.isArray(payload.tasks)
+        ? payload.tasks.filter((t: { assignee_id?: string }) => t.assignee_id === state.selfId)
+        : [];
+      if (myTasks.length === 0) return;
+
+      const senderName: string = payload.authorName ?? '팀원';
+      notifyDelivery(senderName, myTasks.length);
+      pushToast(`📦 ${senderName}님이 업무 ${myTasks.length}개를 배정했습니다`, 'ok');
+      setChecklistOpen(true);
+    };
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (socket as any).on('task:assigned', handler);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return () => { (socket as any).off('task:assigned', handler); };
+  }, [socket, state.selfId, notifyDelivery, pushToast]);
 
   // 서버에서 wallet 데이터 로드
   useEffect(() => {
