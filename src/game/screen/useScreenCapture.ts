@@ -1,77 +1,96 @@
-// 착석 상태에 맞춰 화면 공유(getDisplayMedia)를 켜고 끄는 훅.
-// 앉아 있는 동안 10초마다 프레임을 캡처해 'screen:frame' 으로 서버에 보낸다(AI 활동 분석용).
-// 거부·미지원·사용자가 공유 중단한 경우 조용히 멈추고, 다음 착석 때 다시 요청한다.
-import { useEffect, type RefObject } from 'react';
+// 화면 공유 관리 훅.
+// bus 'screen:request' 수신 → getDisplayMedia → 성공하면 'screen:granted' + 프레임 전송 시작.
+// 착석 해제(sitting=false) 시 공유 중지 + screen:stop 전송.
+import { useEffect, useRef, type RefObject } from 'react';
+import type { Bus } from '../bus';
 import type { OfficeSocket } from '../net/socket';
 import { captureFrame } from './captureFrame';
 
-const FRAME_INTERVAL_MS = 10_000;
-/** 공유 시작 직후 첫 프레임을 보내기까지 기다리는 시간 (첫 프레임 디코딩 대기) */
+const FRAME_INTERVAL_MS = 3_000;
 const FIRST_FRAME_DELAY_MS = 1_000;
 
-export function useScreenCapture(sitting: boolean, socketRef: RefObject<OfficeSocket | null>): void {
-  useEffect(() => {
-    if (!sitting) return;
-    if (!navigator.mediaDevices?.getDisplayMedia) {
-      console.warn('[screen] 이 브라우저는 화면 공유를 지원하지 않습니다');
-      return;
+export function useScreenCapture(
+  sitting: boolean,
+  socketRef: RefObject<OfficeSocket | null>,
+  busRef: RefObject<Bus | null>,
+): void {
+  const streamRef = useRef<MediaStream | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // 프레임 전송 중지
+  const stopCapture = () => {
+    if (intervalRef.current) clearInterval(intervalRef.current);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    intervalRef.current = null;
+    timerRef.current = null;
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    if (videoRef.current) {
+      videoRef.current.pause();
+      videoRef.current.srcObject = null;
+      videoRef.current = null;
     }
+    socketRef.current?.emit('screen:stop');
+  };
 
-    let disposed = false;
-    let stream: MediaStream | null = null;
-    let video: HTMLVideoElement | null = null;
-    let interval: ReturnType<typeof setInterval> | null = null;
-    let firstTimer: ReturnType<typeof setTimeout> | null = null;
+  // sitting 해제 시 공유 중지
+  useEffect(() => {
+    if (!sitting) {
+      stopCapture();
+    }
+  }, [sitting]);
 
-    const stop = () => {
-      if (interval) clearInterval(interval);
-      if (firstTimer) clearTimeout(firstTimer);
-      interval = firstTimer = null;
-      stream?.getTracks().forEach((t) => t.stop());
-      stream = null;
-      if (video) {
-        video.pause();
-        video.srcObject = null;
-        video = null;
+  // bus screen:request 리스너
+  useEffect(() => {
+    const bus = busRef.current;
+    if (!bus) return;
+
+    const cleanup = bus.on('screen:request', () => {
+      if (streamRef.current) return;
+      if (!navigator.mediaDevices?.getDisplayMedia) {
+        console.warn('[screen] 이 브라우저는 화면 공유를 지원하지 않습니다');
+        bus.emit('screen:denied', undefined);
+        return;
       }
-    };
 
-    const send = () => {
-      const socket = socketRef.current;
-      if (!video || !socket?.connected) return;
-      const frame = captureFrame(video);
-      if (frame) socket.emit('screen:frame', { frame });
-    };
+      navigator.mediaDevices
+        .getDisplayMedia({ video: true, audio: false })
+        .then(async (s) => {
+          streamRef.current = s;
+          const track = s.getVideoTracks()[0];
+          if (track) {
+            track.onended = () => {
+              stopCapture();
+            };
+          }
 
-    navigator.mediaDevices
-      .getDisplayMedia({ video: true, audio: false })
-      .then(async (s) => {
-        if (disposed) {
-          // 응답을 기다리는 동안 일어났거나 언마운트됨
-          s.getTracks().forEach((t) => t.stop());
-          return;
-        }
-        stream = s;
-        const track = s.getVideoTracks()[0];
-        if (track) track.onended = stop; // 브라우저의 "공유 중지" 버튼
+          const video = document.createElement('video');
+          video.muted = true;
+          video.playsInline = true;
+          video.srcObject = s;
+          await video.play().catch(() => undefined);
+          videoRef.current = video;
 
-        video = document.createElement('video');
-        video.muted = true;
-        video.playsInline = true;
-        video.srcObject = s;
-        await video.play().catch(() => undefined);
-        if (disposed || !stream) return;
+          // 화면 공유 성공 → 착석 진행
+          bus.emit('screen:granted', undefined);
 
-        firstTimer = setTimeout(send, FIRST_FRAME_DELAY_MS);
-        interval = setInterval(send, FRAME_INTERVAL_MS);
-      })
-      .catch((err) => {
-        console.warn('[screen] 화면 공유를 시작하지 않음', err);
-      });
+          const send = () => {
+            const socket = socketRef.current;
+            if (!video || !socket?.connected) return;
+            const frame = captureFrame(video);
+            if (frame) socket.emit('screen:frame', { frame });
+          };
 
-    return () => {
-      disposed = true;
-      stop();
-    };
-  }, [sitting, socketRef]);
+          timerRef.current = setTimeout(send, FIRST_FRAME_DELAY_MS);
+          intervalRef.current = setInterval(send, FRAME_INTERVAL_MS);
+        })
+        .catch(() => {
+          bus.emit('screen:denied', undefined);
+        });
+    });
+
+    return cleanup;
+  }, [busRef, socketRef]);
 }
