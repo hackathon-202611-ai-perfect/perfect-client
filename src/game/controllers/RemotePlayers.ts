@@ -1,9 +1,8 @@
 // 다른 접속자들: 받은 위치로 부드럽게 보간(lerp)하고 moving 플래그로 걷기 애니메이션.
 import Phaser from 'phaser';
-import type { MovedPayload, OfficeMap, PlayerState, ZoneKind } from '@office/shared';
+import type { MovedPayload, PlayerState, SitInfo, ZoneKind } from '@office/shared';
 import { REMOTE_LERP_RATE, REMOTE_SNAP_DIST } from '../constants';
 import { Avatar } from '../entities/Avatar';
-import { chairCenterAt, nearestChairInfo } from '../world/chairLayer';
 
 interface Remote {
   avatar: Avatar;
@@ -14,7 +13,7 @@ interface Remote {
 export class RemotePlayers {
   private players = new Map<string, Remote>();
 
-  constructor(private scene: Phaser.Scene, private getMap?: () => OfficeMap) {}
+  constructor(private scene: Phaser.Scene) {}
 
   add(p: PlayerState): void {
     this.remove(p.id);
@@ -26,7 +25,7 @@ export class RemotePlayers {
       isSelf: false,
     });
     avatar.setMotion(p.dir, p.moving);
-    if (p.sitting) this.applySit(avatar, p.x, p.y, true);
+    if (p.sit) this.applySit(avatar, p.sit);
     this.players.set(p.id, { avatar, tx: p.x, ty: p.y });
   }
 
@@ -42,23 +41,20 @@ export class RemotePlayers {
     this.players.get(id)?.avatar.setZone(zone);
   }
 
-  setSitting(id: string, sitting: boolean): void {
+  setSit(id: string, sit: SitInfo | null): void {
     const r = this.players.get(id);
     if (!r) return;
-    this.applySit(r.avatar, r.avatar.x, r.avatar.y, sitting);
+    if (sit) {
+      this.applySit(r.avatar, sit);
+    } else {
+      r.avatar.setSitting(false);
+    }
   }
 
-  private applySit(avatar: Avatar, footX: number, footY: number, sitting: boolean): void {
-    if (sitting && this.getMap) {
-      const chair = nearestChairInfo(this.getMap(), footX, footY);
-      if (chair) {
-        avatar.setMotion(chair.faceDir, false);
-        avatar.setSitting(true);
-        avatar.setFoot(chair.x, chair.y);
-        return;
-      }
-    }
-    avatar.setSitting(sitting);
+  private applySit(avatar: Avatar, sit: SitInfo): void {
+    avatar.setMotion(sit.dir, false);
+    avatar.setSitting(true);
+    avatar.setFoot(sit.seatX, sit.seatY);
   }
 
   remove(id: string): void {

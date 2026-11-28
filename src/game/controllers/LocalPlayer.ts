@@ -1,6 +1,6 @@
 // 내 아바타: 입력 → 충돌 이동 → 구역 계산 → 서버 전송(최대 15Hz, 멈출 때 한 번 moving:false).
 import Phaser from 'phaser';
-import type { Direction, OfficeMap, PlayerState, ZoneKind } from '@office/shared';
+import { TILE_SIZE, type Direction, type OfficeMap, type PlayerState, type SitInfo, type ZoneKind } from '@office/shared';
 import type { Bus } from '../bus';
 import { MOVE_SPEED, NET_SEND_INTERVAL_MS, TAP_ARRIVE_DIST } from '../constants';
 import { Avatar } from '../entities/Avatar';
@@ -57,28 +57,31 @@ export class LocalPlayer {
 
   update(deltaMs: number, now: number): void {
     if (this.input.spaceJustPressed()) {
-      if (this.zone === 'desk' || this.sitting) {
-        this.sitting = !this.sitting;
-        this.bus.emit('self:sit', this.sitting);
-        this.socket.emit('player:sit', this.sitting);
-        window.dispatchEvent(new CustomEvent('office:sit', { detail: this.sitting }));
-        if (this.sitting) {
-          this.tapTarget = null;
-          this.preSitPos = { x: this.x, y: this.y };
-          const chair = nearestChairInfo(this.getMap(), this.x, this.y);
-          if (chair) {
+      if (this.sitting) {
+        this.socket.emit('player:sit', null, () => {});
+        this.sitting = false;
+        this.bus.emit('self:sit', false);
+        window.dispatchEvent(new CustomEvent('office:sit', { detail: false }));
+        this.avatar.setSitting(false);
+        if (this.preSitPos) {
+          this.avatar.setFoot(this.preSitPos.x, this.preSitPos.y);
+          this.preSitPos = null;
+        }
+      } else if (this.zone === 'desk') {
+        const chair = nearestChairInfo(this.getMap(), this.x, this.y);
+        if (chair) {
+          const info: SitInfo = { deskGx: chair.deskGx, deskGy: chair.deskGy, seatX: chair.x, seatY: chair.y, dir: chair.faceDir };
+          this.socket.emit('player:sit', info, (ok: boolean) => {
+            if (!ok) return;
+            this.sitting = true;
+            this.tapTarget = null;
+            this.preSitPos = { x: this.x, y: this.y };
+            this.bus.emit('self:sit', true);
+            window.dispatchEvent(new CustomEvent('office:sit', { detail: true }));
             this.avatar.setMotion(chair.faceDir, false);
             this.avatar.setSitting(true);
             this.avatar.setFoot(chair.x, chair.y);
-          } else {
-            this.avatar.setSitting(true);
-          }
-        } else {
-          this.avatar.setSitting(false);
-          if (this.preSitPos) {
-            this.avatar.setFoot(this.preSitPos.x, this.preSitPos.y);
-            this.preSitPos = null;
-          }
+          });
         }
       }
     }

@@ -108,16 +108,16 @@ const ROTATION_TO_FACE_DIR: Record<Rotation, Direction> = {
   3: 'left',
 };
 
-/** 플레이어 발 위치에서 가장 가까운 desk 의자 좌표 + 바라볼 방향을 반환 */
+/** 플레이어 발 위치에서 가장 가까운 desk 의자 좌표 + 바라볼 방향 + desk 그리드 좌표를 반환 */
 export function nearestChairInfo(
   map: OfficeMap,
   footX: number,
   footY: number,
-): { x: number; y: number; faceDir: Direction } | null {
+): { x: number; y: number; faceDir: Direction; deskGx: number; deskGy: number } | null {
   const gx = Math.floor(footX / TILE_SIZE);
   const gy = Math.floor(footY / TILE_SIZE);
   const around: Array<[number, number]> = [[0, -1], [0, 1], [-1, 0], [1, 0]];
-  let best: { x: number; y: number; faceDir: Direction } | null = null;
+  let best: { x: number; y: number; faceDir: Direction; deskGx: number; deskGy: number } | null = null;
   let bestDist = Infinity;
   for (const [dx, dy] of around) {
     const tx = gx + dx;
@@ -128,7 +128,7 @@ export function nearestChairInfo(
     const dist = (c.x - footX) ** 2 + (c.y - footY) ** 2;
     if (dist < bestDist) {
       bestDist = dist;
-      best = { ...c, faceDir: ROTATION_TO_FACE_DIR[rot] };
+      best = { ...c, faceDir: ROTATION_TO_FACE_DIR[rot], deskGx: tx, deskGy: ty };
     }
   }
   return best;
