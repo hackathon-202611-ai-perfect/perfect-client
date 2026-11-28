@@ -5,10 +5,14 @@ import { DEFAULT_APPEARANCE, NICKNAME_MAX, type Appearance, type OfficeMap } fro
 import { api } from '../lib/api';
 import { loadProfile, saveProfile } from '../lib/profile';
 import { randomAppearance } from '../avatar/presets';
+import { collectIdleReward, startIdleTimer } from '../lib/wallet';
 import AppHeader from '../components/AppHeader';
 import { SERVER_DOWN_MESSAGE, friendlyError } from '../components/friendlyError';
 import AvatarCustomizer from '../components/AvatarCustomizer';
+import AvatarShop from '../components/AvatarShop';
 import PreviewStage from '../components/PreviewStage';
+
+type Tab = 'customize' | 'shop';
 
 export default function JoinPage() {
   const { mapId = '' } = useParams();
@@ -17,6 +21,9 @@ export default function JoinPage() {
   const [error, setError] = useState<string | null>(null);
   const [nickname, setNickname] = useState(() => loadProfile()?.nickname ?? '');
   const [appearance, setAppearance] = useState<Appearance>(() => loadProfile()?.appearance ?? DEFAULT_APPEARANCE);
+  const [tab, setTab] = useState<Tab>('customize');
+  const [coins, setCoins] = useState(() => collectIdleReward());
+  const [ownedVersion, setOwnedVersion] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -26,6 +33,10 @@ export default function JoinPage() {
       .catch((e) => { if (alive) setError(friendlyError(e)); });
     return () => { alive = false; };
   }, [mapId]);
+
+  useEffect(() => {
+    return startIdleTimer((c) => setCoins(c));
+  }, []);
 
   const trimmed = nickname.trim();
   const nickError = trimmed.length === 0 ? '닉네임을 입력해 주세요' : trimmed.length > NICKNAME_MAX ? `${NICKNAME_MAX}자 이하로 입력해 주세요` : null;
@@ -62,6 +73,7 @@ export default function JoinPage() {
           <h1 className="join-title">{map ? map.name : '불러오는 중…'}</h1>
           {map && <p className="muted">{map.width} × {map.height}칸</p>}
           <PreviewStage appearance={appearance} nickname={nickname} onRandom={() => setAppearance(randomAppearance())} />
+          <div className="coin-badge">💰 {coins} 코인</div>
         </section>
         <section className="card join-form">
           <label className="field">
@@ -76,7 +88,35 @@ export default function JoinPage() {
             />
             <span className="field-help">{nickname.length}/{NICKNAME_MAX}{nickError && nickname.length > 0 ? ` · ${nickError}` : ''}</span>
           </label>
-          <AvatarCustomizer value={appearance} onChange={setAppearance} />
+
+          <div className="join-tabs">
+            <button
+              type="button"
+              className={`join-tab${tab === 'customize' ? ' active' : ''}`}
+              onClick={() => setTab('customize')}
+            >
+              꾸미기
+            </button>
+            <button
+              type="button"
+              className={`join-tab${tab === 'shop' ? ' active' : ''}`}
+              onClick={() => setTab('shop')}
+            >
+              상점 💰{coins}
+            </button>
+          </div>
+
+          {tab === 'customize' ? (
+            <AvatarCustomizer value={appearance} onChange={setAppearance} ownedVersion={ownedVersion} />
+          ) : (
+            <AvatarShop
+              appearance={appearance}
+              coins={coins}
+              onCoinsChange={setCoins}
+              onOwnershipChange={() => setOwnedVersion((v) => v + 1)}
+            />
+          )}
+
           <div className="join-actions">
             <button type="submit" className="btn btn-primary btn-lg" disabled={!!nickError || !map}>
               입장하기 →

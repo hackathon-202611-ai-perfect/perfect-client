@@ -1,4 +1,4 @@
-// 액세서리 3종(glasses/headset/cap)을 방향별로 그린다. 머리카락 위에 덧그린다.
+// 액세서리 7종(glasses/headset/cap/crown/bunny/halo/devil)을 방향별로 그린다.
 import type { Accessory } from '@office/shared';
 import type { PixelGrid } from '../pixelGrid';
 import type { AvatarPalette } from '../palette';
@@ -66,8 +66,86 @@ function cap(g: PixelGrid, p: AvatarPalette, pose: Pose) {
   g.rect(15, 6, 2, 1, p.capShade);
 }
 
+function crown(g: PixelGrid, p: AvatarPalette, pose: Pose) {
+  g.clearAbove(4 + g.dy);
+  const gold = '#f5c518';
+  const goldShade = '#c8970a';
+  const gem = '#e84393';
+  if (pose.dir === 'right') {
+    // 왕관 밴드
+    g.rect(10, 7, 12, 4, gold);
+    // 왕관 톱니 3개
+    g.spike(11, 5, 3, gold);
+    g.spike(15, 4, 3, gold);
+    g.spike(19, 5, 3, gold);
+    g.set(15, 5, gem);
+    g.rect(10, 10, 12, 1, goldShade);
+    return;
+  }
+  // 정면/뒷면
+  g.rect(8, 7, 16, 4, gold);
+  g.spike(9, 5, 3, gold);
+  g.spike(14, 4, 3, gold);
+  g.spike(19, 5, 3, gold);
+  g.set(14, 5, gem);
+  g.set(16, 5, gem);
+  g.rect(8, 10, 16, 1, goldShade);
+}
+
+function bunny(g: PixelGrid, p: AvatarPalette, pose: Pose) {
+  g.clearAbove(2 + g.dy);
+  const earColor = '#f8c8d4';
+  const earInner = '#ff9bb0';
+  if (pose.dir === 'right') {
+    g.rect(20, 2, 4, 10, earColor);
+    g.rect(21, 3, 2, 7, earInner);
+    return;
+  }
+  // 정면/뒷면: 양쪽 귀
+  g.rect(8, 2, 4, 10, earColor);
+  g.rect(9, 3, 2, 7, earInner);
+  g.rect(20, 2, 4, 10, earColor);
+  g.rect(21, 3, 2, 7, earInner);
+}
+
+function halo(g: PixelGrid, _p: AvatarPalette, pose: Pose) {
+  const gold = '#f5c518';
+  const glow = '#fff9c4';
+  if (pose.dir === 'right') {
+    g.rect(12, 3, 10, 2, gold);
+    g.rect(13, 2, 8, 1, glow);
+    return;
+  }
+  // 정면: 타원 헤일로
+  g.rect(9, 4, 14, 2, gold);
+  g.rect(10, 3, 12, 1, glow);
+  g.rect(8, 5, 2, 1, gold);
+  g.rect(22, 5, 2, 1, gold);
+}
+
+function devil(g: PixelGrid, _p: AvatarPalette, pose: Pose) {
+  g.clearAbove(4 + g.dy);
+  const red = '#cc2222';
+  const redLight = '#ff5555';
+  if (pose.dir === 'right') {
+    g.spike(12, 4, 4, red);
+    g.spike(20, 5, 3, red);
+    g.set(13, 5, redLight);
+    return;
+  }
+  // 정면: 양쪽 뿔
+  g.spike(10, 4, 4, red);
+  g.spike(22, 4, 4, red);
+  g.set(11, 5, redLight);
+  g.set(23, 5, redLight);
+}
+
 export function drawAccessory(g: PixelGrid, p: AvatarPalette, acc: Accessory, pose: Pose) {
   if (acc === 'glasses') glasses(g, p, pose);
   else if (acc === 'headset') headset(g, p, pose);
   else if (acc === 'cap') cap(g, p, pose);
+  else if (acc === 'crown') crown(g, p, pose);
+  else if (acc === 'bunny') bunny(g, p, pose);
+  else if (acc === 'halo') halo(g, p, pose);
+  else if (acc === 'devil') devil(g, p, pose);
 }
