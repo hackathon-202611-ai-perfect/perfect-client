@@ -1,5 +1,6 @@
 // 커스터마이징 화면용 프리셋 색·옵션 라벨과 랜덤 외형 생성.
 import type { Accessory, Appearance, HairStyle } from '@office/shared';
+import { getOwnedValues } from '../lib/shopItems';
 
 export const SKIN_SWATCHES = ['#ffe3cc', '#f2c9a0', '#e0ac7e', '#c68b5e', '#8d5a3b', '#5c3a24'];
 export const HAIR_SWATCHES = ['#1f1a1c', '#3b2a20', '#7a4a2a', '#c98b3c', '#e8d27a', '#d9534f', '#7c5cff', '#b8bdd1'];
@@ -32,13 +33,18 @@ export const ACCESSORY_OPTIONS: { value: Accessory; label: string }[] = [
 const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)];
 
 export function randomAppearance(): Appearance {
+  // 소유한 아이템 안에서만 랜덤 선택
+  const ownedHair = getOwnedValues('hair') as HairStyle[];
+  const ownedAcc = getOwnedValues('accessory') as Accessory[];
+  const ownedShoe = getOwnedValues('shoe');
+
   return {
     skin: pick(SKIN_SWATCHES),
-    hairStyle: pick(HAIR_STYLE_OPTIONS).value,
+    hairStyle: ownedHair.length > 0 ? pick(ownedHair) : 'short',
     hairColor: pick(HAIR_SWATCHES),
     top: pick(TOP_SWATCHES),
     bottom: pick(BOTTOM_SWATCHES),
-    accessory: pick(ACCESSORY_OPTIONS).value,
-    shoeColor: pick(SHOE_SWATCHES),
+    accessory: ownedAcc.length > 0 ? pick(ownedAcc) : 'none',
+    shoeColor: ownedShoe.length > 0 ? pick(ownedShoe) : '#2a2433',
   };
 }
