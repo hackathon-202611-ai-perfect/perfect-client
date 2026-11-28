@@ -178,26 +178,33 @@ function drawPartitionLine(ctx: CanvasRenderingContext2D, x: number, y: number, 
 }
 
 function drawRestroom(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, gx: number, gy: number) {
-  const p = s / 32;
   ctx.fillStyle = (gx + gy) % 2 === 0 ? C.restroomA : C.restroomB;
   ctx.fillRect(x, y, s, s);
   ctx.fillStyle = C.restroomEdge;
   ctx.fillRect(x, y + s - 1, s, 1);
   ctx.fillRect(x + s - 1, y, 1, s);
-  // 변기
+}
+
+function drawToilet(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  const p = s / 32;
   ctx.fillStyle = C.toilet;
-  ctx.fillRect(x + 4 * p, y + 4 * p, 10 * p, 12 * p);
+  ctx.fillRect(x + 6 * p, y + 2 * p, 20 * p, 22 * p);
   ctx.fillStyle = C.toiletDark;
-  ctx.fillRect(x + 4 * p, y + 4 * p, 10 * p, 2 * p);
-  ctx.fillRect(x + 6 * p, y + 15 * p, 6 * p, 3 * p);
-  // 세면대
+  ctx.fillRect(x + 6 * p, y + 2 * p, 20 * p, 4 * p);
+  ctx.fillRect(x + 10 * p, y + 23 * p, 12 * p, 5 * p);
+  ctx.fillStyle = C.restroomEdge;
+  ctx.fillRect(x + 12 * p, y + 10 * p, 8 * p, 8 * p);
+}
+
+function drawSink(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  const p = s / 32;
   ctx.fillStyle = C.sink;
-  ctx.fillRect(x + 20 * p, y + 6 * p, 10 * p, 8 * p);
+  ctx.fillRect(x + 4 * p, y + 6 * p, 24 * p, 16 * p);
   ctx.fillStyle = C.sinkDark;
-  ctx.fillRect(x + 20 * p, y + 6 * p, 10 * p, 2 * p);
+  ctx.fillRect(x + 4 * p, y + 6 * p, 24 * p, 4 * p);
   ctx.fillStyle = C.faucet;
-  ctx.fillRect(x + 24 * p, y + 2 * p, 2 * p, 4 * p);
-  ctx.fillRect(x + 22 * p, y + 14 * p, 6 * p, 2 * p);
+  ctx.fillRect(x + 14 * p, y + 1 * p, 4 * p, 5 * p);
+  ctx.fillRect(x + 10 * p, y + 22 * p, 12 * p, 4 * p);
 }
 
 /** 셀 하나를 (x, y) 픽셀 위치에 그린다. gx/gy 는 격자 좌표(체크 무늬용) */
@@ -232,5 +239,7 @@ export function drawTile(
       else if (kind === 'spawn') drawSpawn(ctx, x, y, s);
       else if (kind === 'partition_cross') drawPartitionCross(ctx, x, y, s);
       else if (kind === 'partition_line') drawPartitionLine(ctx, x, y, s, n.rotation);
+      else if (kind === 'toilet') drawToilet(ctx, x, y, s);
+      else if (kind === 'sink') drawSink(ctx, x, y, s);
   }
 }

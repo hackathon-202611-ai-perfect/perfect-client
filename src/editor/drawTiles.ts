@@ -88,15 +88,20 @@ const painters: Record<Exclude<TileKind, 'floor'>, Painter> = {
     r(0, 0, 16, 16, TILE_COLORS.restroom);
     r(0, 0, 16, 1, TILE_COLORS.restroomEdge);
     r(0, 0, 1, 16, TILE_COLORS.restroomEdge);
-    // 변기
-    r(2, 2, 5, 6, TILE_COLORS.toilet);
-    r(2, 2, 5, 1, TILE_COLORS.toiletDark);
-    r(3, 7, 3, 2, TILE_COLORS.toiletDark);
-    // 세면대
-    r(10, 3, 5, 4, TILE_COLORS.sink);
-    r(10, 3, 5, 1, TILE_COLORS.sinkDark);
-    r(11, 7, 3, 1, TILE_COLORS.sinkDark);
-    r(12, 1, 1, 2, TILE_COLORS.sinkDark);
+    r(15, 0, 1, 16, TILE_COLORS.restroomEdge);
+    r(0, 15, 16, 1, TILE_COLORS.restroomEdge);
+  },
+  toilet: (r) => {
+    r(3, 1, 10, 11, TILE_COLORS.toilet);
+    r(3, 1, 10, 2, TILE_COLORS.toiletDark);
+    r(5, 11, 6, 3, TILE_COLORS.toiletDark);
+    r(6, 5, 4, 4, TILE_COLORS.restroomEdge);
+  },
+  sink: (r) => {
+    r(2, 3, 12, 8, TILE_COLORS.sink);
+    r(2, 3, 12, 2, TILE_COLORS.sinkDark);
+    r(7, 0, 2, 3, TILE_COLORS.sinkDark);
+    r(5, 11, 6, 2, TILE_COLORS.sinkDark);
   },
 };
 
@@ -129,6 +134,6 @@ export function drawTile(
   const rotated = (px: number, py: number, pw: number, ph: number, c: string) => rect(...rotateRect(px, py, pw, ph, rot), c);
   const cell = Math.round(x / size) + Math.round(y / size);
   // 가구/표식 타일은 바닥 위에 그린다 (바닥은 회전하지 않음)
-  if (kind === 'floor' || kind === 'desk' || kind === 'plant' || kind === 'spawn' || kind === 'partition_cross' || kind === 'partition_line') floorBase(cell)(rect);
+  if (kind === 'floor' || kind === 'desk' || kind === 'plant' || kind === 'spawn' || kind === 'partition_cross' || kind === 'partition_line' || kind === 'toilet' || kind === 'sink') floorBase(cell)(rect);
   if (kind !== 'floor') painters[kind](rot ? rotated : rect);
 }
