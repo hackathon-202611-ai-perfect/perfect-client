@@ -26,7 +26,7 @@ export default function InviteJoinForm() {
     e.preventDefault();
     const id = parseMapId(value);
     if (!id) { setError('올바른 초대 링크가 아니에요'); return; }
-    navigate(`/join/${id}`);
+    navigate(`/office/${id}`);
   };
   return (
     <form className="invite-form" onSubmit={submit}>

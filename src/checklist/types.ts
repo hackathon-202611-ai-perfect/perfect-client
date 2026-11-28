@@ -4,6 +4,8 @@ export interface Member {
   id: string;
   name: string;
   role: string;
+  team_id: string;
+  currentTaskCount?: number;
 }
 
 export type Priority = 'HIGH' | 'MEDIUM' | 'LOW';

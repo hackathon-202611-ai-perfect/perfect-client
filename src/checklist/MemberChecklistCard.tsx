@@ -1,60 +1,14 @@
-// 팀원용 책상 체크리스트 카드 v2: 우선순위 배지, 상태 드롭다운, 잔여시간, 파일 다운로드, task:assigned 수신
+// 팀원용 책상 체크리스트 카드: 실제 DB 업무 목록 조회, 상태 변경, task:assigned 실시간 수신
 import { useEffect, useRef, useState } from 'react';
 import type { Socket } from 'socket.io-client';
 import type { Priority, SavedTask, TaskStatus } from './types';
-
-// Mock 데이터 (백엔드 미준비 시 활성화)
-const USE_MOCK = true;
-
-const MOCK_TASKS: SavedTask[] = [
-  {
-    id: 't1', instruction_id: 'i1', assignee_id: 'u1',
-    title: '랜딩 페이지 배너 디자인 시안 작성',
-    priority: 'HIGH',
-    done_criteria: '피그마에 최소 2가지 시안이 공유된 화면이 보임. 각 시안에 색상 가이드와 폰트 사양이 함께 명시되어 있어야 함.',
-    due: new Date(Date.now() + 2 * 86400_000).toISOString(),
-    status: 'TODO',
-    authorName: '이지훈 팀장',
-    attachedFiles: ['brand_guideline.pdf', 'reference_images.zip'],
-  },
-  {
-    id: 't2', instruction_id: 'i1', assignee_id: 'u1',
-    title: 'REST API 엔드포인트 명세 작성',
-    priority: 'HIGH',
-    done_criteria: 'Notion 또는 Swagger에 엔드포인트 명세 문서가 게시된 화면이 보임.',
-    due: new Date(Date.now() + 1 * 86400_000).toISOString(),
-    status: 'IN_PROGRESS',
-    authorName: '이지훈 팀장',
-    attachedFiles: ['api_draft.md'],
-  },
-  {
-    id: 't3', instruction_id: 'i2', assignee_id: 'u1',
-    title: '코드 리뷰 — 인증 모듈 PR #42',
-    priority: 'MEDIUM',
-    done_criteria: 'PR에 approve 또는 request changes 코멘트가 작성된 화면이 보임.',
-    due: new Date(Date.now() - 3 * 3600_000).toISOString(),
-    status: 'TODO',
-    authorName: '박서준 CTO',
-    attachedFiles: [],
-  },
-  {
-    id: 't4', instruction_id: 'i3', assignee_id: 'u1',
-    title: 'CI/CD 파이프라인 모니터링 설정',
-    priority: 'LOW',
-    done_criteria: 'GitHub Actions 대시보드에서 배포 성공 알림이 활성화된 화면이 보임.',
-    due: new Date(Date.now() + 7 * 86400_000).toISOString(),
-    status: 'DONE',
-    authorName: '박서준 CTO',
-    attachedFiles: [],
-  },
-];
+import { fetchMyTasks, updateTaskStatus } from './api';
 
 type AnySocket = Socket<any, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 interface Props {
   myId: string;
   socket: AnySocket | null;
-  initialTasks?: SavedTask[];
 }
 
 const PRIORITY_META: Record<Priority, { label: string; color: string; bg: string; dot: string }> = {
@@ -82,25 +36,35 @@ function getRemainingLabel(due: string | null, status: TaskStatus): { text: stri
   return { text: `${days}일 남음`, color: 'var(--muted,#9aa0bd)' };
 }
 
-export function MemberChecklistCard({ myId, socket, initialTasks = [] }: Props) {
-  const [tasks, setTasks] = useState<SavedTask[]>(USE_MOCK ? MOCK_TASKS : initialTasks);
+export function MemberChecklistCard({ myId, socket }: Props) {
+  const [tasks, setTasks] = useState<SavedTask[]>([]);
+  const [loading, setLoading] = useState(true);
   const listRef = useRef<HTMLDivElement>(null);
 
+  // 마운트 시 내 업무 목록 로드
+  useEffect(() => {
+    setLoading(true);
+    fetchMyTasks()
+      .then(setTasks)
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [myId]);
+
+  // task:assigned 실시간 수신 → 나에게 배정된 항목만 목록 상단에 추가
   useEffect(() => {
     if (!socket) return;
 
     const handler = (payload: { tasks: SavedTask[]; authorName?: string }) => {
-      const mine = payload.tasks.filter((t) => t.assignee_id === myId).map((t) => ({
-        ...t,
-        authorName: payload.authorName,
-      }));
+      const mine = payload.tasks
+        .filter((t) => t.assignee_id === myId)
+        .map((t) => ({ ...t, authorName: payload.authorName }));
       if (mine.length === 0) return;
       setTasks((prev) => {
         const ids = new Set(prev.map((t) => t.id));
-        return [...prev, ...mine.filter((t) => !ids.has(t.id))];
+        return [...mine.filter((t) => !ids.has(t.id)), ...prev];
       });
       setTimeout(() => {
-        listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
+        listRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
       }, 50);
     };
 
@@ -108,8 +72,15 @@ export function MemberChecklistCard({ myId, socket, initialTasks = [] }: Props) 
     return () => { socket.off('task:assigned', handler); };
   }, [socket, myId]);
 
-  const updateStatus = (id: string, status: TaskStatus) => {
+  const handleStatusChange = async (id: string, status: TaskStatus) => {
+    // 낙관적 업데이트
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, status } : t)));
+    try {
+      await updateTaskStatus(id, status);
+    } catch {
+      // 실패 시 목록 다시 불러와 롤백
+      fetchMyTasks().then(setTasks).catch(() => {});
+    }
   };
 
   const activeTasks = tasks.filter((t) => t.status !== 'DONE');
@@ -139,17 +110,24 @@ export function MemberChecklistCard({ myId, socket, initialTasks = [] }: Props) 
         </div>
       </div>
 
-      {tasks.length === 0 ? (
+      {loading ? (
         <p style={{ color: 'var(--muted,#9aa0bd)', fontSize: 13, textAlign: 'center', padding: '12px 0' }}>
-          배정된 업무가 없습니다
+          불러오는 중…
         </p>
+      ) : tasks.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '20px 0' }}>
+          <div style={{ fontSize: 28, marginBottom: 8 }}>📭</div>
+          <p style={{ color: 'var(--muted,#9aa0bd)', fontSize: 13, margin: 0 }}>
+            배정된 업무가 없습니다
+          </p>
+        </div>
       ) : (
         <div
           ref={listRef}
           style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 480, overflowY: 'auto', paddingRight: 2 }}
         >
           {tasks.map((task) => (
-            <TaskItem key={task.id} task={task} onStatusChange={(s) => updateStatus(task.id, s)} />
+            <TaskItem key={task.id} task={task} onStatusChange={(s) => handleStatusChange(task.id, s)} />
           ))}
         </div>
       )}
@@ -259,7 +237,7 @@ function TaskItem({ task, onStatusChange }: ItemProps) {
         )}
       </div>
 
-      {/* 첨부 파일 다운로드 */}
+      {/* 첨부 파일 */}
       {task.attachedFiles && task.attachedFiles.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
           {task.attachedFiles.map((name) => (
