@@ -28,6 +28,9 @@ import { MyInfoModal } from '../components/MyInfoModal';
 import { PreJoinModal } from '../game/meeting/PreJoinModal';
 import { MeetingRoom } from '../game/meeting/MeetingRoom';
 import type { LocalUserChoices } from '@livekit/components-react';
+import { logCheckIn, logPresenceChanged, logMeetingJoined, logMeetingLeft } from '../lib/eventLog';
+import { DailyReportModal } from '../report/DailyReportModal';
+import type { PresenceState, ZoneKind } from '@office/shared';
 import '../game/office.css';
 
 const TOP_BAR_HEIGHT = 52;
@@ -117,6 +120,7 @@ export default function OfficePage() {
   const [meetingChoices, setMeetingChoices] = useState<LocalUserChoices | null>(null);
   const [announcementOpen, setAnnouncementOpen] = useState(false);
   const [latestAnnouncement, setLatestAnnouncement] = useState<AnnouncementPayload | null>(null);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
 
   // meeting 경계 접촉 → PreJoin 팝업 열기 + Phaser 입력 동결
   // selfZone === 'meeting' 이면 이미 입장한 상태이므로 팝업을 열지 않는다
@@ -212,6 +216,26 @@ export default function OfficePage() {
       .catch(() => {});
   }, []);
 
+  // 오피스 접속 성공 시 출근 이벤트 전송 (하루 1회)
+  useEffect(() => {
+    if (state.phase === 'ready' && member) logCheckIn();
+  }, [state.phase, member]);
+
+  // selfZone 변화 → presence_changed / meeting_joined / meeting_left 이벤트
+  const prevZoneRef = useRef<ZoneKind>(null);
+  useEffect(() => {
+    const prev = prevZoneRef.current;
+    prevZoneRef.current = state.selfZone;
+    if (!member || state.phase !== 'ready') return;
+
+    if (state.selfZone === 'meeting' && prev !== 'meeting') logMeetingJoined();
+    if (prev === 'meeting' && state.selfZone !== 'meeting') logMeetingLeft();
+
+    const presenceMap: Record<string, PresenceState> = { meeting: 'meeting', restroom: 'restroom' };
+    const mapped: PresenceState = presenceMap[state.selfZone as string] ?? 'working';
+    logPresenceChanged(mapped);
+  }, [state.selfZone, state.phase, member]);
+
   // 접속 시간 카운터 — ref 에만 쌓아 OfficePage 재렌더 없음
   useEffect(() => {
     if (state.phase !== 'ready') return;
@@ -300,6 +324,15 @@ export default function OfficePage() {
           onMyInfo={() => setMyInfoOpen(true)}
           onCustomize={() => navigate('/customize')}
           onLogout={logout}
+          rightExtra={
+            <button type="button" onClick={() => navigate('/reports')} style={{
+              display: 'flex', alignItems: 'center', gap: 5, padding: '5px 10px',
+              background: 'transparent', border: '1px solid rgba(255,255,255,0.1)',
+              borderRadius: 7, cursor: 'pointer', fontSize: 12, fontWeight: 600, color: '#a0a8cc',
+            }}>
+              <span style={{ fontSize: 13 }}>📊</span><span>리포트</span>
+            </button>
+          }
         />
       )}
 
@@ -413,6 +446,8 @@ export default function OfficePage() {
             checklistOpen={checklistOpen}
             canAnnounce={member?.role === 'admin' || member?.role === 'lead'}
             onAnnouncementClick={() => setAnnouncementOpen(true)}
+            isMember={!!member}
+            onClockOut={() => setReportModalOpen(true)}
           />
         </div>
       )}
@@ -467,6 +502,13 @@ export default function OfficePage() {
         <MyInfoModal
           member={member}
           onClose={() => setMyInfoOpen(false)}
+        />
+      )}
+
+      {reportModalOpen && (
+        <DailyReportModal
+          onClose={() => setReportModalOpen(false)}
+          onLeave={() => { setReportModalOpen(false); navigate('/'); }}
         />
       )}
     </div>
