@@ -3,11 +3,11 @@
 // 응답 전 연결 끊김은 실패로 보지 않고 다음 connect 에서 다시 join 한다. 맵이 삭제되면(map:deleted) 게임을 멈추고 재접속하지 않는다.
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type Phaser from 'phaser';
-import type { PlayerState, Profile, ZoneKind } from '@office/shared';
+import type { ChatMessage, PlayerState, Profile, ZoneKind } from '@office/shared';
 import { Bus } from './bus';
 import { ZOOM_DEFAULT } from './constants';
 import { createGame } from './createGame';
-import { createSocket, joinRoom } from './net/socket';
+import { createSocket, joinRoom, type OfficeSocket } from './net/socket';
 
 export type SessionPhase = 'connecting' | 'ready' | 'error' | 'deleted';
 
@@ -39,8 +39,10 @@ export function useOfficeSession(
   containerRef: RefObject<HTMLDivElement>,
 ) {
   const [state, setState] = useState<OfficeSessionState>(INITIAL);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [attempt, setAttempt] = useState(0);
   const busRef = useRef<Bus | null>(null);
+  const socketRef = useRef<OfficeSocket | null>(null);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -54,6 +56,7 @@ export function useOfficeSession(
     const bus = new Bus();
     busRef.current = bus;
     const socket = createSocket();
+    socketRef.current = socket;
     const patch = (p: Partial<OfficeSessionState> | ((s: OfficeSessionState) => Partial<OfficeSessionState>)) =>
       !cancelled && !ended && setState((s) => ({ ...s, ...(typeof p === 'function' ? p(s) : p) }));
     const fail = (error: string) => patch({ phase: 'error', error });
@@ -65,6 +68,7 @@ export function useOfficeSession(
       });
 
     setState(INITIAL);
+    setMessages([]);
     bus.on('self:zone', (selfZone) => patch({ selfZone }));
     bus.on('zoom:changed', (zoom) => patch({ zoom }));
 
@@ -89,6 +93,7 @@ export function useOfficeSession(
       const players: Record<string, PlayerState> = { [ack.self.id]: ack.self };
       ack.players.forEach((p) => (players[p.id] = p));
       patch({ phase: 'ready', error: null, mapName: ack.map.name, selfId: ack.self.id, players });
+      if (ack.recentMessages) setMessages(ack.recentMessages);
       if (!game) game = createGame(container, { socket, bus, session: ack });
       else bus.emit('session:reset', ack); // 재접속: 기존 게임에 새 상태 반영
     };
@@ -110,6 +115,7 @@ export function useOfficeSession(
       editPlayers((ps) => void (ps[id] && (ps[id] = { ...ps[id], zone }))),
     );
     socket.on('map:updated', (map) => patch({ mapName: map.name }));
+    socket.on('chat:message', (msg) => !cancelled && !ended && setMessages((prev) => [...prev, msg]));
     socket.on('map:deleted', ({ mapId: deletedId }) => {
       if (deletedId !== mapId) return;
       // 입력·이동·전송을 멈추고(씬 일시정지) 소켓을 끊어 재연결·재-join 을 막는다
@@ -124,6 +130,7 @@ export function useOfficeSession(
       cancelled = true;
       bus.clear();
       if (busRef.current === bus) busRef.current = null;
+      if (socketRef.current === socket) socketRef.current = null;
       if (socket.connected) socket.emit('room:leave');
       socket.removeAllListeners();
       socket.disconnect();
@@ -134,6 +141,8 @@ export function useOfficeSession(
 
   return {
     state,
+    messages,
+    sendChat: (content: string) => socketRef.current?.emit('chat:send', { content }),
     retry: () => setAttempt((n) => n + 1),
     zoomStep: (d: number) => busRef.current?.emit('zoom:step', d),
   };

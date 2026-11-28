@@ -93,3 +93,26 @@
 .office-bottom > * { pointer-events: auto; }
 .office-bottom > .office-hint { pointer-events: none; }
 .office-overlay__muted { color: var(--muted, #9aa0bd); margin: 0 0 16px; }
+
+/* 채팅 */
+.office-chat-toggle { display: flex; align-items: center; gap: 6px; padding: 8px 14px; cursor: pointer; font-size: 14px; align-self: flex-start; }
+.office-chat-badge { background: var(--danger, #ff5c7a); color: #fff; font-size: 11px; padding: 1px 6px; border-radius: 999px; min-width: 18px; text-align: center; }
+
+.office-chat { display: flex; flex-direction: column; width: 320px; max-width: 85vw; height: 340px; max-height: 50vh; align-self: flex-start; }
+.office-chat__head { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line, #2e3555); }
+.office-chat__title { font-weight: 600; font-size: 14px; }
+.office-chat__list { flex: 1; overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.office-chat__empty { color: var(--muted, #9aa0bd); font-size: 13px; text-align: center; margin: auto 0; }
+.office-chat__msg { font-size: 13px; line-height: 1.4; word-break: break-word; }
+.office-chat__nick { font-weight: 600; margin-right: 6px; }
+.office-chat__time { color: var(--muted, #9aa0bd); font-size: 11px; margin-right: 6px; }
+.office-chat__text { color: var(--text, #e8eaf4); }
+.office-chat__input { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--line, #2e3555); }
+.office-chat__input input {
+  flex: 1; min-width: 0; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line, #2e3555);
+  background: var(--panel-2, #222842); color: var(--text, #e8eaf4); font-size: 13px; outline: none;
+}
+.office-chat__input input:focus { border-color: var(--accent, #6c8cff); }
+@media (max-width: 640px) {
+  .office-chat { width: 280px; height: 260px; }
+}
