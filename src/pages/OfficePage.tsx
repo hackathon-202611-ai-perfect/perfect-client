@@ -24,6 +24,8 @@ import { MemberChecklistCard } from '../checklist/MemberChecklistCard';
 import { ToastStack } from '../checklist/ToastStack';
 import { useToast } from '../checklist/useToast';
 import { useMemberAuth } from '../checklist/AuthContext';
+import { AnnouncementBanner, type AnnouncementPayload } from '../game/hud/AnnouncementBanner';
+import { AnnouncementModal } from '../game/hud/AnnouncementModal';
 import { TopMenuBar } from '../components/TopMenuBar';
 import { MyInfoModal } from '../components/MyInfoModal';
 import { PreJoinModal } from '../game/meeting/PreJoinModal';
@@ -97,6 +99,8 @@ export default function OfficePage() {
   const [checklistOpen, setChecklistOpen] = useState(false);
   const [preJoinOpen, setPreJoinOpen] = useState(false);
   const [meetingChoices, setMeetingChoices] = useState<LocalUserChoices | null>(null);
+  const [announcementOpen, setAnnouncementOpen] = useState(false);
+  const [latestAnnouncement, setLatestAnnouncement] = useState<AnnouncementPayload | null>(null);
 
   // meeting 경계 접촉 → PreJoin 팝업 열기 + Phaser 입력 동결
   // selfZone === 'meeting' 이면 이미 입장한 상태이므로 팝업을 열지 않는다
@@ -146,6 +150,17 @@ export default function OfficePage() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return () => { (socket as any).off('task:assigned', handler); };
   }, [socket, state.selfId, notifyDelivery, pushToast]);
+
+  // announcement 소켓 이벤트 → 배너 표시
+  useEffect(() => {
+    if (!socket) return;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const handler = (payload: AnnouncementPayload) => setLatestAnnouncement({ ...payload });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (socket as any).on('announcement', handler);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return () => { (socket as any).off('announcement', handler); };
+  }, [socket]);
 
   // 서버에서 wallet 데이터 로드
   useEffect(() => {
@@ -238,6 +253,7 @@ export default function OfficePage() {
               onClose={() => setQuestOpen(false)}
             />
           )}
+          <AnnouncementBanner pending={latestAnnouncement} />
           <ChatPanel messages={messages} onSend={sendChat} />
 
           {checklistOpen && (
@@ -267,6 +283,8 @@ export default function OfficePage() {
             onInstructClick={() => setModalOpen(true)}
             onChecklistClick={() => setChecklistOpen((v) => !v)}
             checklistOpen={checklistOpen}
+            canAnnounce={member?.role === 'admin' || member?.role === 'lead'}
+            onAnnouncementClick={() => setAnnouncementOpen(true)}
           />
         </div>
       )}
@@ -331,6 +349,13 @@ export default function OfficePage() {
       )}
 
       <ToastStack toasts={toasts} onDismiss={dismiss} />
+
+      {announcementOpen && (
+        <AnnouncementModal
+          onClose={() => setAnnouncementOpen(false)}
+          pushToast={pushToast}
+        />
+      )}
 
       {myInfoOpen && member && (
         <MyInfoModal member={member} onClose={() => setMyInfoOpen(false)} />

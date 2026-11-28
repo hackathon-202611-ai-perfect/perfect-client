@@ -49,3 +49,10 @@ export async function assignTasks(
   });
   return result.tasks;
 }
+
+export async function sendAnnouncement(message: string): Promise<void> {
+  await authReq<{ ok: boolean }>('/api/announcement', {
+    method: 'POST',
+    body: JSON.stringify({ message }),
+  });
+}
