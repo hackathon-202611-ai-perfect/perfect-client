@@ -90,4 +90,4 @@ export function buildAvatarSheet(a: Appearance, scale = 1): HTMLCanvasElement {
 
 /** 아바타 외형으로 만든 고유 텍스처 키 (Phaser 텍스처 캐시용) */
 export const appearanceKey = (a: Appearance) =>
-  'avatar_' + [a.skin, a.hairStyle, a.hairColor, a.top, a.bottom, a.accessory].join('_').replace(/#/g, '');
+  'avatar_' + [a.skin, a.hairStyle, a.hairColor, a.top, a.bottom, a.accessory, a.shoeColor ?? '2a2433'].join('_').replace(/#/g, '');

@@ -1,29 +1,45 @@
-// 아바타 외형 편집 폼: 피부/머리 스타일/머리색/상의/하의/액세서리
-import type { Appearance } from '@office/shared';
-import {
-  ACCESSORY_OPTIONS, BOTTOM_SWATCHES, HAIR_STYLE_OPTIONS, HAIR_SWATCHES, SKIN_SWATCHES, TOP_SWATCHES,
-} from '../avatar/presets';
+// 아바타 외형 편집 폼: 소유한 아이템만 선택 가능
+import type { Accessory, Appearance, HairStyle } from '@office/shared';
+import { BOTTOM_SWATCHES, HAIR_SWATCHES, SKIN_SWATCHES, TOP_SWATCHES } from '../avatar/presets';
+import { getOwnedValues } from '../lib/shopItems';
 import AvatarPreview from './AvatarPreview';
 import OptionPicker from './OptionPicker';
 import SwatchPicker from './SwatchPicker';
 
-/** 옵션 버튼 안 얼굴 썸네일 높이(논리 픽셀) */
 const THUMB_CROP = 28;
 
 interface Props {
   value: Appearance;
   onChange: (a: Appearance) => void;
+  ownedVersion?: number; // 소유 목록 갱신 트리거
 }
 
-export default function AvatarCustomizer({ value, onChange }: Props) {
+export default function AvatarCustomizer({ value, onChange, ownedVersion: _ }: Props) {
   const set = <K extends keyof Appearance>(k: K, v: Appearance[K]) => onChange({ ...value, [k]: v });
+
+  const ownedHairValues = getOwnedValues('hair');
+  const ownedAccValues = getOwnedValues('accessory');
+  const ownedShoeValues = getOwnedValues('shoe');
+
+  const hairOptions = ownedHairValues.map((v) => ({
+    value: v as HairStyle,
+    label: v,
+  }));
+
+  const accOptions = ownedAccValues.map((v) => ({
+    value: v as Accessory,
+    label: v,
+  }));
+
+  const shoeSwatches = ownedShoeValues;
+
   return (
     <div className="customizer">
       <SwatchPicker label="피부" value={value.skin} swatches={SKIN_SWATCHES} onChange={(c) => set('skin', c)} />
       <OptionPicker
         label="머리 스타일"
         value={value.hairStyle}
-        options={HAIR_STYLE_OPTIONS}
+        options={hairOptions}
         onChange={(v) => set('hairStyle', v)}
         renderIcon={(v) => <AvatarPreview appearance={{ ...value, hairStyle: v }} scale={2} cropHeight={THUMB_CROP} />}
       />
@@ -33,10 +49,18 @@ export default function AvatarCustomizer({ value, onChange }: Props) {
       <OptionPicker
         label="액세서리"
         value={value.accessory}
-        options={ACCESSORY_OPTIONS}
+        options={accOptions}
         onChange={(v) => set('accessory', v)}
         renderIcon={(v) => <AvatarPreview appearance={{ ...value, accessory: v }} scale={2} cropHeight={THUMB_CROP} />}
       />
+      {shoeSwatches.length > 0 && (
+        <SwatchPicker
+          label="신발"
+          value={value.shoeColor ?? '#2a2433'}
+          swatches={shoeSwatches}
+          onChange={(c) => set('shoeColor', c)}
+        />
+      )}
     </div>
   );
 }
