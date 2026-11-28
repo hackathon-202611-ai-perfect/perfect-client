@@ -106,6 +106,13 @@ export class OfficeScene extends Phaser.Scene {
         const gy = Math.floor(idx / this.map.width);
         this.local.walkTo(gx * TILE_SIZE + TILE_SIZE / 2, gy * TILE_SIZE + TILE_SIZE / 2);
       }),
+      bus.on('go:meeting', () => {
+        const idx = this.map.tiles.indexOf('meeting');
+        if (idx === -1) return;
+        const gx = idx % this.map.width;
+        const gy = Math.floor(idx / this.map.width);
+        this.local.walkTo(gx * TILE_SIZE + TILE_SIZE / 2, gy * TILE_SIZE + TILE_SIZE / 2);
+      }),
       bus.on('session:reset', (s) => {
         this.applyMap(s.map);
         this.remotes.clear();

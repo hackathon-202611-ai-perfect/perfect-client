@@ -27,7 +27,7 @@ export default function OfficePage() {
     return p && p.nickname.trim() ? p : null;
   }, [mapId]);
   const containerRef = useRef<HTMLDivElement>(null);
-  const { state, socket, messages, sendChat, retry, zoomStep, goRestroom } = useOfficeSession(mapId, profile, containerRef);
+  const { state, socket, messages, sendChat, retry, zoomStep, goRestroom, goMeeting } = useOfficeSession(mapId, profile, containerRef);
 
   const [sessionSeconds, setSessionSeconds] = useState(0);
   const [sitCount, setSitCount] = useState(0);
@@ -91,20 +91,10 @@ export default function OfficePage() {
             <SessionTimer />
             <PlayerList players={state.players} selfId={state.selfId} selfZone={state.selfZone} />
           </div>
-          <button
-            type="button"
-            className="office-restroom-btn office-restroom-btn--left"
-            onClick={goRestroom}
-          >
-            화장실
-          </button>
-          <button
-            type="button"
-            className="office-restroom-btn office-restroom-btn--right"
-            onClick={goRestroom}
-          >
-            화장실
-          </button>
+          <div className="office-place-panel">
+            <button type="button" className="office-place-btn" onClick={goRestroom}>화장실</button>
+            <button type="button" className="office-place-btn" onClick={goMeeting}>회의실</button>
+          </div>
           {state.selfZone === 'meeting' && <MeetingBanner />}
           <SitHint zone={state.selfZone} sitting={sitting} />
           {questOpen && (

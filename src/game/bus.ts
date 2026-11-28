@@ -14,6 +14,8 @@ export interface BusEvents {
   'zoom:step': number;
   /** React → 씬: 화장실로 이동 */
   'go:restroom': void;
+  /** React → 씬: 회의실로 이동 */
+  'go:meeting': void;
   /** React → 씬: 재접속 등으로 세션 상태를 새로 받음 */
   'session:reset': JoinOk;
 }
