@@ -1,6 +1,7 @@
 // desk 타일마다 의자를 별도 Phaser Graphics 오브젝트로 그린다.
+// 좌석은 아바타 아래, 등받이는 아바타 위에 배치하여 "의자에 앉은" 연출.
 import Phaser from 'phaser';
-import { TILE_SIZE, tileAt, rotationAt, type OfficeMap, type Rotation } from '@office/shared';
+import { TILE_SIZE, tileAt, rotationAt, type Direction, type OfficeMap, type Rotation } from '@office/shared';
 import { DEPTH_AVATAR_BASE } from '../constants';
 
 const CHAIR_SEAT = 0x3b4160;
@@ -11,7 +12,8 @@ interface ChairInfo {
   gx: number;
   gy: number;
   rotation: Rotation;
-  graphics: Phaser.GameObjects.Graphics;
+  seat: Phaser.GameObjects.Graphics;
+  back: Phaser.GameObjects.Graphics;
 }
 
 export class ChairLayer {
@@ -31,27 +33,34 @@ export class ChairLayer {
   }
 
   private addChair(gx: number, gy: number, rotation: Rotation): void {
-    const g = this.scene.add.graphics();
     const px = gx * TILE_SIZE;
     const py = gy * TILE_SIZE;
     const p = TILE_SIZE / 32;
     const pos = chairPixelPos(px, py, p, rotation);
 
-    g.fillStyle(CHAIR_BACK);
-    g.fillRect(pos.backX, pos.backY, pos.backW, pos.backH);
-    g.fillStyle(CHAIR_SEAT);
-    g.fillRect(pos.seatX, pos.seatY, pos.seatW, pos.seatH);
-    g.fillStyle(CHAIR_HIGHLIGHT, 0.4);
-    g.fillRect(pos.seatX + p, pos.seatY + p, pos.seatW - 2 * p, p);
-
+    // 좌석: 아바타보다 뒤 (depth 낮게)
+    const seat = this.scene.add.graphics();
+    seat.fillStyle(CHAIR_SEAT);
+    seat.fillRect(pos.seatX, pos.seatY, pos.seatW, pos.seatH);
+    seat.fillStyle(CHAIR_HIGHLIGHT, 0.4);
+    seat.fillRect(pos.seatX + p, pos.seatY + p, pos.seatW - 2 * p, p);
     const chairCenterY = pos.seatY + pos.seatH / 2;
-    g.setDepth(DEPTH_AVATAR_BASE + chairCenterY - 1);
+    seat.setDepth(DEPTH_AVATAR_BASE + chairCenterY - 2);
 
-    this.chairs.push({ gx, gy, rotation, graphics: g });
+    // 등받이: 아바타보다 앞 (depth 높게)
+    const back = this.scene.add.graphics();
+    back.fillStyle(CHAIR_BACK);
+    back.fillRect(pos.backX, pos.backY, pos.backW, pos.backH);
+    back.setDepth(DEPTH_AVATAR_BASE + chairCenterY + 2);
+
+    this.chairs.push({ gx, gy, rotation, seat, back });
   }
 
   destroy(): void {
-    this.chairs.forEach((c) => c.graphics.destroy());
+    this.chairs.forEach((c) => {
+      c.seat.destroy();
+      c.back.destroy();
+    });
     this.chairs = [];
   }
 }
@@ -91,22 +100,35 @@ export function chairCenterAt(map: OfficeMap, deskGx: number, deskGy: number): {
   return { x: pos.seatX + pos.seatW / 2, y: pos.seatY + pos.seatH / 2 };
 }
 
-/** 플레이어 발 위치에서 가장 가까운 desk 타일의 의자 좌표를 반환 */
-export function nearestChairCenter(map: OfficeMap, footX: number, footY: number): { x: number; y: number } | null {
+/** desk rotation → 모니터를 바라보는 방향 */
+const ROTATION_TO_FACE_DIR: Record<Rotation, Direction> = {
+  0: 'up',
+  1: 'left',
+  2: 'down',
+  3: 'right',
+};
+
+/** 플레이어 발 위치에서 가장 가까운 desk 의자 좌표 + 바라볼 방향을 반환 */
+export function nearestChairInfo(
+  map: OfficeMap,
+  footX: number,
+  footY: number,
+): { x: number; y: number; faceDir: Direction } | null {
   const gx = Math.floor(footX / TILE_SIZE);
   const gy = Math.floor(footY / TILE_SIZE);
   const around: Array<[number, number]> = [[0, -1], [0, 1], [-1, 0], [1, 0]];
-  let best: { x: number; y: number } | null = null;
+  let best: { x: number; y: number; faceDir: Direction } | null = null;
   let bestDist = Infinity;
   for (const [dx, dy] of around) {
     const tx = gx + dx;
     const ty = gy + dy;
     if (tileAt(map, tx, ty) !== 'desk') continue;
     const c = chairCenterAt(map, tx, ty);
+    const rot = rotationAt(map, tx, ty);
     const dist = (c.x - footX) ** 2 + (c.y - footY) ** 2;
     if (dist < bestDist) {
       bestDist = dist;
-      best = c;
+      best = { ...c, faceDir: ROTATION_TO_FACE_DIR[rot] };
     }
   }
   return best;
