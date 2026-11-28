@@ -1,6 +1,7 @@
 // 채팅 패널: 메시지 목록 + 입력창. 오피스 HUD 왼쪽 하단에 표시.
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import type { ChatMessage } from '@office/shared';
+// shared 계약에 추가 예정 — 그 전까지 로컬 타입 사용
+interface ChatMessage { id: string; senderId: string; senderName: string; nickname?: string; content: string; createdAt: string; }
 
 interface Props {
   messages: ChatMessage[];

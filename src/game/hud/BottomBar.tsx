@@ -10,6 +10,9 @@ interface Props {
   coins: number;
   questOpen: boolean;
   onQuestToggle: () => void;
+  onInstructClick?: () => void;
+  onChecklistClick?: () => void;
+  checklistOpen?: boolean;
 }
 
 async function copyText(text: string): Promise<boolean> {
@@ -28,7 +31,7 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function BottomBar({ mapId, zoom, onZoomStep, coins, questOpen, onQuestToggle }: Props) {
+export function BottomBar({ mapId, zoom, onZoomStep, coins, questOpen, onQuestToggle, onInstructClick, onChecklistClick, checklistOpen }: Props) {
   const navigate = useNavigate();
   const [copied, setCopied] = useState<'ok' | 'fail' | null>(null);
   useEffect(() => {
@@ -56,6 +59,18 @@ export function BottomBar({ mapId, zoom, onZoomStep, coins, questOpen, onQuestTo
           퀘스트
         </button>
         <span className="office-coins-badge">💰 {coins}</span>
+        {onInstructClick && (
+          <button type="button" className="office-btn" onClick={onInstructClick}>📋 업무 지시</button>
+        )}
+        {onChecklistClick && (
+          <button
+            type="button"
+            className={`office-btn${checklistOpen ? ' office-btn--primary' : ''}`}
+            onClick={onChecklistClick}
+          >
+            ✅ 내 할 일
+          </button>
+        )}
         <button type="button" className="office-btn" onClick={() => navigate(`/join/${mapId}`)}>아바타 변경</button>
         <button type="button" className="office-btn office-btn--danger" onClick={() => navigate('/')}>나가기</button>
       </div>

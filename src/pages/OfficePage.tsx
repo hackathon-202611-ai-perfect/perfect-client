@@ -13,6 +13,10 @@ import { MeetingBanner } from '../game/hud/MeetingBanner';
 import { SessionOverlay } from '../game/hud/SessionOverlay';
 import { QuestPanel } from '../game/hud/QuestPanel';
 import { SitHint } from '../game/hud/SitHint';
+import { LeaderInstructionModal } from '../checklist/LeaderInstructionModal';
+import { MemberChecklistCard } from '../checklist/MemberChecklistCard';
+import { ToastStack } from '../checklist/ToastStack';
+import { useToast } from '../checklist/useToast';
 import '../game/office.css';
 
 export default function OfficePage() {
@@ -22,13 +26,17 @@ export default function OfficePage() {
     return p && p.nickname.trim() ? p : null;
   }, [mapId]);
   const containerRef = useRef<HTMLDivElement>(null);
-  const { state, messages, sendChat, retry, zoomStep } = useOfficeSession(mapId, profile, containerRef);
+  const { state, socket, messages, sendChat, retry, zoomStep } = useOfficeSession(mapId, profile, containerRef);
 
   const [sessionSeconds, setSessionSeconds] = useState(0);
   const [sitCount, setSitCount] = useState(0);
   const [sitting, setSitting] = useState(false);
   const [coins, setCoins] = useState(() => getCoins());
   const [questOpen, setQuestOpen] = useState(false);
+
+  const { toasts, push: pushToast, dismiss } = useToast();
+  const [modalOpen, setModalOpen] = useState(false);
+  const [checklistOpen, setChecklistOpen] = useState(false);
 
   // 접속 시간 카운터 (ready 단계에서만 카운트)
   useEffect(() => {
@@ -55,6 +63,7 @@ export default function OfficePage() {
   return (
     <div className="office-root">
       <div className="office-canvas" ref={containerRef} />
+
       {state.phase === 'ready' && (
         <div className="office-hud">
           <div className="office-top">
@@ -73,6 +82,20 @@ export default function OfficePage() {
             />
           )}
           <ChatPanel messages={messages} onSend={sendChat} />
+
+          {/* 체크리스트 패널 (토글) */}
+          {checklistOpen && (
+            <div style={{
+              position: 'absolute', top: 60, right: 12, zIndex: 20,
+              width: 320, maxWidth: 'calc(100vw - 24px)',
+            }}>
+              <MemberChecklistCard
+                myId={state.selfId ?? ''}
+                socket={socket}
+              />
+            </div>
+          )}
+
           <BottomBar
             mapId={mapId}
             zoom={state.zoom}
@@ -80,10 +103,27 @@ export default function OfficePage() {
             coins={coins}
             questOpen={questOpen}
             onQuestToggle={() => setQuestOpen((v) => !v)}
+            onInstructClick={() => setModalOpen(true)}
+            onChecklistClick={() => setChecklistOpen((v) => !v)}
+            checklistOpen={checklistOpen}
           />
         </div>
       )}
+
       <SessionOverlay phase={state.phase} error={state.error} onRetry={retry} />
+
+      {/* 업무지시 모달 */}
+      {modalOpen && (
+        <LeaderInstructionModal
+          authorId={state.selfId ?? 'unknown'}
+          members={[]}
+          onClose={() => setModalOpen(false)}
+          onAssigned={() => {}}
+          pushToast={pushToast}
+        />
+      )}
+
+      <ToastStack toasts={toasts} onDismiss={dismiss} />
     </div>
   );
 }
