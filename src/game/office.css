@@ -1,0 +1,95 @@
+/* 오피스 접속 화면(OfficePage) 전용 스타일 — Phaser 캔버스 위 HUD 오버레이 */
+.office-root { position: fixed; inset: 0; overflow: hidden; background: #0b0d17; color: var(--text, #e8eaf4); }
+.office-canvas { position: absolute; inset: 0; }
+.office-canvas canvas { display: block; touch-action: none; }
+
+.office-hud { position: absolute; inset: 0; pointer-events: none; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.office-hud > * { pointer-events: auto; }
+.office-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
+.office-top > * { pointer-events: auto; }
+
+.office-panel {
+  background: rgba(24, 28, 46, 0.88); border: 1px solid var(--line, #2e3555); border-radius: var(--radius, 12px);
+  backdrop-filter: blur(6px); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+.office-status { display: flex; align-items: center; gap: 8px; padding: 8px 12px; min-width: 0; max-width: 60vw; }
+.office-mapname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.office-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.office-dot.is-on { background: var(--ok, #3ccf91); box-shadow: 0 0 6px var(--ok, #3ccf91); }
+.office-dot.is-off { background: var(--danger, #ff5c7a); animation: office-blink 1s infinite; }
+@keyframes office-blink { 50% { opacity: 0.3; } }
+
+.office-zone { flex: none; font-size: 12px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.office-zone--meeting { background: rgba(79, 139, 255, 0.22); color: #9fc0ff; }
+.office-zone--desk { background: rgba(255, 181, 71, 0.2); color: #ffd08a; }
+.office-zone--lobby { background: rgba(60, 207, 145, 0.18); color: #8ff0c4; }
+
+.office-players { width: 240px; max-width: 45vw; overflow: hidden; }
+.office-players__head {
+  width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 8px 12px;
+  background: none; border: 0; color: inherit; cursor: pointer; font-weight: 600;
+}
+.office-players__list { list-style: none; margin: 0; padding: 0 6px 6px; max-height: 45vh; overflow-y: auto; }
+.office-player { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; }
+.office-player:hover { background: rgba(255, 255, 255, 0.05); }
+.office-player__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.office-player__name em { color: var(--muted, #9aa0bd); font-style: normal; }
+.office-thumb { flex: none; overflow: hidden; border-radius: 6px; background: var(--panel-2, #222842); display: inline-block; }
+.office-thumb canvas { image-rendering: pixelated; display: block; }
+
+.office-banner {
+  align-self: center; padding: 8px 16px; border-radius: 999px; font-size: 14px; text-align: center;
+  background: rgba(79, 139, 255, 0.9); color: #fff; box-shadow: 0 6px 20px rgba(79, 139, 255, 0.35);
+}
+
+.office-bottom { pointer-events: none !important; margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.office-actions, .office-zoom { display: flex; align-items: center; gap: 6px; padding: 6px; }
+.office-zoom__value { min-width: 36px; text-align: center; font-size: 13px; color: var(--muted, #9aa0bd); }
+.office-hint { width: 100%; text-align: center; font-size: 12px; color: var(--muted, #9aa0bd); text-shadow: 0 1px 2px #000; pointer-events: none; }
+.office-hint--touch { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .office-hint--desktop { display: none; }
+  .office-hint--touch { display: inline; }
+}
+
+.office-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 7px 12px; border-radius: 8px;
+  border: 1px solid var(--line, #2e3555); background: var(--panel-2, #222842); color: var(--text, #e8eaf4);
+  cursor: pointer; font-size: 13px; text-decoration: none; white-space: nowrap;
+}
+.office-btn:hover:not(:disabled) { filter: brightness(1.15); }
+.office-btn:disabled { opacity: 0.4; cursor: default; }
+.office-btn--primary { background: var(--accent, #6c8cff); border-color: transparent; color: #fff; }
+.office-btn--danger { color: var(--danger, #ff5c7a); }
+.office-btn--icon { width: 30px; padding: 6px 0; font-size: 16px; line-height: 1; }
+
+.office-overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(11, 13, 23, 0.92); z-index: 5; padding: 16px; }
+.office-overlay__card {
+  text-align: center; padding: 28px 32px; border-radius: var(--radius, 12px); max-width: 360px; width: 100%;
+  background: var(--panel, #181c2e); border: 1px solid var(--line, #2e3555);
+}
+.office-overlay__card h2 { margin: 0 0 8px; font-size: 18px; }
+.office-overlay__error { color: var(--danger, #ff5c7a); margin: 0 0 16px; }
+.office-overlay__actions { display: flex; gap: 8px; justify-content: center; }
+.office-spinner {
+  width: 32px; height: 32px; margin: 0 auto 12px; border-radius: 50%;
+  border: 3px solid var(--line, #2e3555); border-top-color: var(--accent, #6c8cff); animation: office-spin 0.8s linear infinite;
+}
+@keyframes office-spin { to { transform: rotate(360deg); } }
+
+/* 모바일: 상단 패널을 줄이고 버튼을 촘촘하게 */
+@media (max-width: 640px) {
+  .office-hud { padding: 8px; gap: 6px; }
+  /* 상태 패널이 남는 폭을 쓰고(맵 이름은 말줄임), 접속자 목록은 짧은 닉네임이 잘리지 않을 만큼 넓게 */
+  .office-status { flex: 1 1 0; max-width: none; padding: 6px 10px; font-size: 13px; }
+  .office-players { flex: 0 1 auto; width: auto; max-width: 62vw; }
+  .office-player { gap: 6px; padding: 4px; }
+  .office-player .office-zone { font-size: 11px; padding: 2px 6px; }
+  .office-players__head { padding: 6px 10px; font-size: 13px; }
+  .office-banner { font-size: 12px; padding: 6px 12px; border-radius: 12px; }
+  .office-btn { padding: 6px 9px; font-size: 12px; }
+}
+.office-bottom > * { pointer-events: auto; }
+.office-bottom > .office-hint { pointer-events: none; }
+.office-overlay__muted { color: var(--muted, #9aa0bd); margin: 0 0 16px; }

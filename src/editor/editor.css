@@ -1,0 +1,13 @@
+/* 에디터 전용 추가 스타일: 브러시 방향 패널 (공통 토큰은 styles.css) */
+.brush-dir { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.brush-dir-text { flex: 1; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brush-dir .btn { flex-basis: 100%; }
+.brush-dir-arrow { display: inline-block; width: 16px; text-align: center; color: var(--accent); font-weight: 700; }
+.brush-dir .btn kbd { margin-left: 2px; }
+
+@media (max-width: 860px) {
+  .brush-dir { flex-wrap: nowrap; }
+  .brush-dir .btn { flex-basis: auto; }
+  .brush-dir-text { flex: none; font-size: 12px; }
+  .brush-dir .btn kbd { display: none; }
+}
