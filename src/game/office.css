@@ -181,7 +181,7 @@
 }
 
 /* 채팅 */
-.office-chat-toggle { display: flex; align-items: center; gap: 6px; padding: 8px 14px; cursor: pointer; font-size: 14px; align-self: flex-start; }
+.office-chat-toggle { display: flex; align-items: center; gap: 6px; padding: 8px 14px; cursor: pointer; font-size: 14px; align-self: flex-start; color: #ffffff; }
 .office-chat-badge { background: var(--danger, #ff5c7a); color: #fff; font-size: 11px; padding: 1px 6px; border-radius: 999px; min-width: 18px; text-align: center; }
 
 .office-chat { display: flex; flex-direction: column; width: 320px; max-width: 85vw; height: 340px; max-height: 50vh; align-self: flex-start; }
