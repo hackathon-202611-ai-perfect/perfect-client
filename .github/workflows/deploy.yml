@@ -7,8 +7,39 @@ on:
     types: [shared-updated]
   workflow_dispatch:
 
+env:
+  IMAGE: ghcr.io/hackathon-202611-ai-perfect/perfect-client
+
 jobs:
+  build-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+
   deploy:
+    needs: build-push
     runs-on: ubuntu-latest
     steps:
       - name: Tailscale
@@ -22,8 +53,30 @@ jobs:
           host: 100.65.13.101
           username: hp657
           key: ${{ secrets.SSH_PRIVATE_KEY }}
+          envs: DEPLOY_TOKEN,GITHUB_ACTOR
           script: |
-            cd ~/hackathon/client
-            git pull origin main
-            cd shared && git pull origin main && cd ..
-            docker compose up --build -d
+            mkdir -p ~/hackathon
+            cd ~/hackathon
+
+            cat > docker-compose.client.yml << 'COMPOSE'
+            services:
+              client:
+                image: ghcr.io/hackathon-202611-ai-perfect/perfect-client:latest
+                ports:
+                  - "80:80"
+                restart: unless-stopped
+                networks:
+                  - office
+
+            networks:
+              office:
+                name: office-network
+                external: true
+            COMPOSE
+
+            echo "${DEPLOY_TOKEN}" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+            docker compose -f docker-compose.client.yml pull client
+            docker compose -f docker-compose.client.yml up -d
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_PAT }}
+          GITHUB_ACTOR: ${{ github.actor }}
