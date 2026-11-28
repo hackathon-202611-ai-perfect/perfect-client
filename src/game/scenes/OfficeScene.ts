@@ -7,6 +7,7 @@ import { LocalPlayer } from '../controllers/LocalPlayer';
 import { RemotePlayers } from '../controllers/RemotePlayers';
 import type { OfficeSocket } from '../net/socket';
 import { findSpawnPoint } from '../world/collision';
+import { ChairLayer } from '../world/chairLayer';
 import { MapLayer } from '../world/mapLayer';
 
 export interface OfficeSceneDeps {
@@ -18,6 +19,7 @@ export interface OfficeSceneDeps {
 export class OfficeScene extends Phaser.Scene {
   private map!: OfficeMap;
   private mapLayer!: MapLayer;
+  private chairLayer!: ChairLayer;
   private local!: LocalPlayer;
   private remotes!: RemotePlayers;
   private zoom = ZOOM_DEFAULT;
@@ -31,6 +33,7 @@ export class OfficeScene extends Phaser.Scene {
     const { session, socket, bus } = this.deps;
     this.map = session.map;
     this.mapLayer = new MapLayer(this);
+    this.chairLayer = new ChairLayer(this);
     this.remotes = new RemotePlayers(this);
     this.local = new LocalPlayer(this, session.self, socket, bus, () => this.map);
     this.applyMap(session.map);
@@ -57,6 +60,7 @@ export class OfficeScene extends Phaser.Scene {
   private applyMap(map: OfficeMap): void {
     this.map = map;
     this.mapLayer.render(map);
+    this.chairLayer.render(map);
     this.cameras.main.setBounds(0, 0, map.width * TILE_SIZE, map.height * TILE_SIZE);
   }
 
