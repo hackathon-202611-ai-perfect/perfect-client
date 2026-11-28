@@ -28,6 +28,14 @@ export interface BusEvents {
   'input:freeze': boolean;
   /** React → 씬: 회의실 나가기 — 가장 가까운 출구로 텔레포트 */
   'meeting:leave': undefined;
+  /** 씬 → React: 착석 시도 — 화면 공유 허용 필요 */
+  'screen:request': { deskGx: number; deskGy: number; seatX: number; seatY: number; faceDir: string };
+  /** React → 씬: 화면 공유 허용됨 → 착석 진행 */
+  'screen:granted': undefined;
+  /** React → 씬: 화면 공유 거부됨 → 착석 취소 */
+  'screen:denied': undefined;
+  /** 씬 → React: 다른 플레이어 화면 썸네일 클릭 → 확대 뷰 */
+  'screen:view': string; // player id
 }
 
 type Handler<K extends keyof BusEvents> = (payload: BusEvents[K]) => void;
