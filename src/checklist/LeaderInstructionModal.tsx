@@ -1,7 +1,8 @@
-// 리더용 업무지시 모달 v2: 파일첨부, 우선순위, workload_warning, needs_confirm 지원
+// 리더용 업무지시 모달 v2: 파일첨부, 우선순위, workload_warning, needs_confirm, RBAC 직급 필터링
 import { useRef, useState } from 'react';
 import { assignTasks, createDraft, fetchMembers } from './api';
-import type { Member, Priority, TaskDraft } from './types';
+import { canAssign, canInstruct, ROLE_LABEL } from './roleUtils';
+import type { Member, Priority, TaskDraft, UserSession } from './types';
 import type { ToastPush } from './useToast';
 
 const PRIORITY_OPTIONS: { value: Priority; label: string; color: string; bg: string }[] = [
@@ -12,6 +13,7 @@ const PRIORITY_OPTIONS: { value: Priority; label: string; color: string; bg: str
 
 interface Props {
   authorId: string;
+  userSession?: UserSession | null;
   members: Member[];
   onClose: () => void;
   onAssigned: () => void;
@@ -30,7 +32,10 @@ const EMPTY_DRAFT: TaskDraft = {
   workload_warning: null,
 };
 
-export function LeaderInstructionModal({ authorId, members: initialMembers, onClose, onAssigned, pushToast }: Props) {
+export function LeaderInstructionModal({ authorId, userSession, members: initialMembers, onClose, onAssigned, pushToast }: Props) {
+  // member 직급은 렌더링하지 않음
+  if (userSession && !canInstruct(userSession.role)) return null;
+
   const [step, setStep] = useState<1 | 2>(1);
   const [text, setText] = useState('');
   const [files, setFiles] = useState<File[]>([]);
@@ -39,6 +44,11 @@ export function LeaderInstructionModal({ authorId, members: initialMembers, onCl
   const [generating, setGenerating] = useState(false);
   const [assigning, setAssigning] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // 하위 직급 팀원만 필터링
+  const assignableMembers = userSession
+    ? members.filter((m) => canAssign(userSession.role, m.role))
+    : members;
 
   const handleGenerate = async () => {
     if (!text.trim()) return;
@@ -210,7 +220,7 @@ export function LeaderInstructionModal({ authorId, members: initialMembers, onCl
                 <TaskDraftCard
                   key={i}
                   draft={d}
-                  members={members}
+                  members={assignableMembers}
                   onChange={(patch) => updateDraft(i, patch)}
                   onRemove={() => removeDraft(i)}
                 />

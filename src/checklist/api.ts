@@ -2,18 +2,21 @@
 import type { Member, SavedTask, TaskDraft } from './types';
 
 // ── Mock 토글 ──────────────────────────────────────────────
-const USE_MOCK = true;
+export const USE_MOCK = true;
 
-const MOCK_MEMBERS: Member[] = [
-  { id: 'u1', name: '김민준', role: '프론트엔드' },
-  { id: 'u2', name: '이서연', role: '백엔드' },
-  { id: 'u3', name: '박지호', role: '디자이너' },
+// 직급별 5명 Mock 팀원 (admin 1, lead 1, member 3)
+export const MOCK_MEMBERS: Member[] = [
+  { id: 'u-admin', name: '최대표', role: 'admin' },
+  { id: 'u-lead',  name: '이팀장', role: 'lead'  },
+  { id: 'u-m1',    name: '김민준', role: 'member' },
+  { id: 'u-m2',    name: '이서연', role: 'member' },
+  { id: 'u-m3',    name: '박지호', role: 'member' },
 ];
 
 const MOCK_DRAFTS: TaskDraft[] = [
   {
     title: '랜딩 페이지 배너 디자인 시안 작성',
-    assigneeId: 'u3',
+    assigneeId: 'u-m3',
     assigneeName: '박지호',
     priority: 'HIGH',
     due: new Date(Date.now() + 2 * 86400_000).toISOString(),
@@ -24,7 +27,7 @@ const MOCK_DRAFTS: TaskDraft[] = [
   },
   {
     title: 'REST API 엔드포인트 명세 작성',
-    assigneeId: 'u2',
+    assigneeId: 'u-m2',
     assigneeName: '이서연',
     priority: 'HIGH',
     due: new Date(Date.now() + 1 * 86400_000).toISOString(),

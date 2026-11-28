@@ -1,50 +1,55 @@
 // 팀원용 책상 체크리스트 카드 v2: 우선순위 배지, 상태 드롭다운, 잔여시간, 파일 다운로드, task:assigned 수신
 import { useEffect, useRef, useState } from 'react';
 import type { Socket } from 'socket.io-client';
-import type { Priority, SavedTask, TaskStatus } from './types';
+import { ROLE_LABEL } from './roleUtils';
+import type { MemberRole, Priority, SavedTask, TaskStatus } from './types';
 
 // Mock 데이터 (백엔드 미준비 시 활성화)
 const USE_MOCK = true;
 
 const MOCK_TASKS: SavedTask[] = [
   {
-    id: 't1', instruction_id: 'i1', assignee_id: 'u1',
+    id: 't1', instruction_id: 'i1', assignee_id: 'u-m1',
     title: '랜딩 페이지 배너 디자인 시안 작성',
     priority: 'HIGH',
     done_criteria: '피그마에 최소 2가지 시안이 공유된 화면이 보임. 각 시안에 색상 가이드와 폰트 사양이 함께 명시되어 있어야 함.',
     due: new Date(Date.now() + 2 * 86400_000).toISOString(),
     status: 'TODO',
-    authorName: '이지훈 팀장',
+    authorName: '이팀장',
+    authorRole: 'lead',
     attachedFiles: ['brand_guideline.pdf', 'reference_images.zip'],
   },
   {
-    id: 't2', instruction_id: 'i1', assignee_id: 'u1',
+    id: 't2', instruction_id: 'i1', assignee_id: 'u-m1',
     title: 'REST API 엔드포인트 명세 작성',
     priority: 'HIGH',
     done_criteria: 'Notion 또는 Swagger에 엔드포인트 명세 문서가 게시된 화면이 보임.',
     due: new Date(Date.now() + 1 * 86400_000).toISOString(),
     status: 'IN_PROGRESS',
-    authorName: '이지훈 팀장',
+    authorName: '이팀장',
+    authorRole: 'lead',
     attachedFiles: ['api_draft.md'],
   },
   {
-    id: 't3', instruction_id: 'i2', assignee_id: 'u1',
+    id: 't3', instruction_id: 'i2', assignee_id: 'u-m1',
     title: '코드 리뷰 — 인증 모듈 PR #42',
     priority: 'MEDIUM',
     done_criteria: 'PR에 approve 또는 request changes 코멘트가 작성된 화면이 보임.',
     due: new Date(Date.now() - 3 * 3600_000).toISOString(),
     status: 'TODO',
-    authorName: '박서준 CTO',
+    authorName: '최대표',
+    authorRole: 'admin',
     attachedFiles: [],
   },
   {
-    id: 't4', instruction_id: 'i3', assignee_id: 'u1',
+    id: 't4', instruction_id: 'i3', assignee_id: 'u-m1',
     title: 'CI/CD 파이프라인 모니터링 설정',
     priority: 'LOW',
     done_criteria: 'GitHub Actions 대시보드에서 배포 성공 알림이 활성화된 화면이 보임.',
     due: new Date(Date.now() + 7 * 86400_000).toISOString(),
     status: 'DONE',
-    authorName: '박서준 CTO',
+    authorName: '최대표',
+    authorRole: 'admin',
     attachedFiles: [],
   },
 ];
@@ -249,7 +254,12 @@ function TaskItem({ task, onStatusChange }: ItemProps) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         {task.authorName && (
           <span style={{ fontSize: 11, color: 'var(--muted,#9aa0bd)' }}>
-            👤 {task.authorName}
+            👤 지시: {task.authorName}
+            {task.authorRole && (
+              <span style={{ marginLeft: 4, color: 'var(--accent,#6c8cff)' }}>
+                ({ROLE_LABEL[task.authorRole as MemberRole]})
+              </span>
+            )}
           </span>
         )}
         {dueDate && (

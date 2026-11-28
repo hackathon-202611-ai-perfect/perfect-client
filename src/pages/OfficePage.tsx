@@ -13,10 +13,13 @@ import { MeetingBanner } from '../game/hud/MeetingBanner';
 import { SessionOverlay } from '../game/hud/SessionOverlay';
 import { QuestPanel } from '../game/hud/QuestPanel';
 import { SitHint } from '../game/hud/SitHint';
+import { EntryLobbyModal } from '../checklist/EntryLobbyModal';
 import { LeaderInstructionModal } from '../checklist/LeaderInstructionModal';
 import { MemberChecklistCard } from '../checklist/MemberChecklistCard';
 import { ToastStack } from '../checklist/ToastStack';
 import { useToast } from '../checklist/useToast';
+import { canInstruct } from '../checklist/roleUtils';
+import { useUserSession } from '../checklist/useUserSession';
 import '../game/office.css';
 
 export default function OfficePage() {
@@ -37,6 +40,7 @@ export default function OfficePage() {
   const { toasts, push: pushToast, dismiss } = useToast();
   const [modalOpen, setModalOpen] = useState(false);
   const [checklistOpen, setChecklistOpen] = useState(false);
+  const { session: userSession, enter: enterSession } = useUserSession();
 
   // 접속 시간 카운터 (ready 단계에서만 카운트)
   useEffect(() => {
@@ -59,6 +63,11 @@ export default function OfficePage() {
 
   if (!mapId) return <Navigate to="/" replace />;
   if (!profile) return <Navigate to={`/join/${mapId}`} replace />;
+
+  // 세션(직급) 미선택 시 입장 모달 표시
+  if (!userSession) {
+    return <EntryLobbyModal onEnter={enterSession} />;
+  }
 
   return (
     <div className="office-root">
@@ -103,7 +112,7 @@ export default function OfficePage() {
             coins={coins}
             questOpen={questOpen}
             onQuestToggle={() => setQuestOpen((v) => !v)}
-            onInstructClick={() => setModalOpen(true)}
+            onInstructClick={canInstruct(userSession.role) ? () => setModalOpen(true) : undefined}
             onChecklistClick={() => setChecklistOpen((v) => !v)}
             checklistOpen={checklistOpen}
           />
@@ -112,10 +121,11 @@ export default function OfficePage() {
 
       <SessionOverlay phase={state.phase} error={state.error} onRetry={retry} />
 
-      {/* 업무지시 모달 */}
-      {modalOpen && (
+      {/* 업무지시 모달 (admin/lead만) */}
+      {modalOpen && canInstruct(userSession.role) && (
         <LeaderInstructionModal
-          authorId={state.selfId ?? 'unknown'}
+          authorId={userSession.id}
+          userSession={userSession}
           members={[]}
           onClose={() => setModalOpen(false)}
           onAssigned={() => {}}
