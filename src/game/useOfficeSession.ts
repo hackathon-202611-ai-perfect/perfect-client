@@ -23,6 +23,8 @@ export interface OfficeSessionState {
   selfZone: ZoneKind;
   players: Record<string, PlayerState>;
   zoom: number;
+  /** meeting 경계 접촉 카운터 — OfficePage 가 이 값 변화를 감지해 PreJoin 팝업을 연다 */
+  meetingKnock: number;
 }
 
 const INITIAL: OfficeSessionState = {
@@ -34,6 +36,7 @@ const INITIAL: OfficeSessionState = {
   selfZone: null,
   players: {},
   zoom: ZOOM_DEFAULT,
+  meetingKnock: 0,
 };
 
 export function useOfficeSession(
@@ -74,6 +77,9 @@ export function useOfficeSession(
     setMessages([]);
     bus.on('self:zone', (selfZone) => patch({ selfZone }));
     bus.on('zoom:changed', (zoom) => patch({ zoom }));
+    bus.on('meeting:knock', () =>
+      !cancelled && !ended && setState((s) => ({ ...s, meetingKnock: s.meetingKnock + 1 })),
+    );
 
     const join = async () => {
       const seq = ++joinSeq;
@@ -154,6 +160,10 @@ export function useOfficeSession(
     sendChat: (content: string) => (socketRef.current as any)?.emit('chat:send', { content }),
     retry: () => setAttempt((n) => n + 1),
     zoomStep: (d: number) => busRef.current?.emit('zoom:step', d),
+    /** PreJoin 완료 → Phaser 에 입장 허가 전달 */
+    admitMeeting: () => busRef.current?.emit('meeting:admit', undefined),
+    /** PreJoin 열림/닫힘 → Phaser 키보드 동결/해제 */
+    freezeInput: (freeze: boolean) => busRef.current?.emit('input:freeze', freeze),
     goRestroom: () => busRef.current?.emit('go:restroom', undefined as never),
     goMeeting: () => busRef.current?.emit('go:meeting', undefined as never),
   };

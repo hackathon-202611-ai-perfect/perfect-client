@@ -17,19 +17,13 @@ function resolveRoomMessage(roomStatus: RoomConnectionStatus, roomError: string 
 }
 
 function resolveBannerMessage(cam: MediaStatus, mic: MediaStatus): string {
-  // 음소거 우선
   if (mic === 'muted') return '마이크가 음소거 중입니다';
-  // 둘 다 꺼짐(off)
   if (cam === 'off' && mic === 'off') return '카메라·마이크가 꺼져 있습니다';
   if (cam === 'off') return '카메라가 꺼져 있습니다';
-  // 둘 다 켜짐
   if (cam === 'on' && mic === 'on') return '카메라·마이크가 켜졌습니다';
-  // 하나만 켜짐
   if (cam === 'on') return '카메라가 켜졌습니다';
   if (mic === 'on') return '마이크가 켜졌습니다';
-  // 요청 중
   if (cam === 'requesting' || mic === 'requesting') return '미디어를 켜는 중입니다';
-  // 에러
   if (cam === 'denied' || mic === 'denied') return '미디어 권한이 거부되었습니다';
   if (cam === 'no-device' || mic === 'no-device') return '미디어 장치를 찾을 수 없습니다';
   if (cam === 'in-use' || mic === 'in-use') return '미디어 장치를 다른 앱이 사용 중입니다';

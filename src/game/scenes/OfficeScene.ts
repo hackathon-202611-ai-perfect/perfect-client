@@ -91,7 +91,9 @@ export class OfficeScene extends Phaser.Scene {
         this.local.teleport(p.x, p.y);
       }
       // 서버는 map:updated 직전에 모든 zone 을 null 로 초기화하므로, 순간이동 여부와 상관없이 항상 다시 보낸다
+      // map 이 바뀌면 meeting 배치가 달라질 수 있으므로 허가도 초기화
       this.local.resyncZone();
+      this.deps.bus.emit('input:freeze', false);
     });
   }
 
@@ -119,6 +121,7 @@ export class OfficeScene extends Phaser.Scene {
         s.players.forEach((p) => p.id !== s.self.id && this.remotes.add(p));
         this.local.teleport(s.self.x, s.self.y);
         this.local.resyncZone();
+        bus.emit('input:freeze', false);
       }),
     );
   }
