@@ -60,6 +60,7 @@ export class LocalPlayer {
         this.sitting = !this.sitting;
         this.bus.emit('self:sit', this.sitting);
         window.dispatchEvent(new CustomEvent('office:sit', { detail: this.sitting }));
+        this.avatar.setSitting(this.sitting);
         if (this.sitting) {
           this.tapTarget = null;
           this.avatar.setMotion(this.avatar.dir, false);
