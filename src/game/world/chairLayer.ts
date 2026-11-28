@@ -69,23 +69,23 @@ function chairPixelPos(px: number, py: number, p: number, rotation: Rotation) {
   switch (rotation) {
     case 0:
       return {
-        seatX: px + 11 * p, seatY: py + 23 * p, seatW: 10 * p, seatH: 5 * p,
-        backX: px + 10 * p, backY: py + 28 * p, backW: 12 * p, backH: 3 * p,
+        seatX: px + 8 * p, seatY: py + 21 * p, seatW: 16 * p, seatH: 7 * p,
+        backX: px + 7 * p, backY: py + 28 * p, backW: 18 * p, backH: 4 * p,
       };
     case 1:
       return {
-        seatX: px + 23 * p, seatY: py + 11 * p, seatW: 5 * p, seatH: 10 * p,
-        backX: px + 28 * p, backY: py + 10 * p, backW: 3 * p, backH: 12 * p,
+        seatX: px + 21 * p, seatY: py + 8 * p, seatW: 7 * p, seatH: 16 * p,
+        backX: px + 28 * p, backY: py + 7 * p, backW: 4 * p, backH: 18 * p,
       };
     case 2:
       return {
-        seatX: px + 11 * p, seatY: py + 4 * p, seatW: 10 * p, seatH: 5 * p,
-        backX: px + 10 * p, backY: py + 1 * p, backW: 12 * p, backH: 3 * p,
+        seatX: px + 8 * p, seatY: py + 4 * p, seatW: 16 * p, seatH: 7 * p,
+        backX: px + 7 * p, backY: py + 0 * p, backW: 18 * p, backH: 4 * p,
       };
     case 3:
       return {
-        seatX: px + 4 * p, seatY: py + 11 * p, seatW: 5 * p, seatH: 10 * p,
-        backX: px + 1 * p, backY: py + 10 * p, backW: 3 * p, backH: 12 * p,
+        seatX: px + 4 * p, seatY: py + 8 * p, seatW: 7 * p, seatH: 16 * p,
+        backX: px + 0 * p, backY: py + 7 * p, backW: 4 * p, backH: 18 * p,
       };
   }
 }
