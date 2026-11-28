@@ -1,3 +1,4 @@
+
 // /office/:mapId — 인증 확인 → Phaser 오피스에 접속하고 HUD를 캔버스 위에 띄운다.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
@@ -6,6 +7,7 @@ import { loadProfile, saveProfile } from '../lib/profile';
 import { walletApi, type WalletData } from '../lib/walletApi';
 import type { QuestId } from '../lib/quests';
 import { useOfficeSession } from '../game/useOfficeSession';
+import { useScreenCapture } from '../game/screen/useScreenCapture';
 import { StatusPanel } from '../game/hud/StatusPanel';
 import { SessionTimer } from '../game/hud/SessionTimer';
 import { PlayerList } from '../game/hud/PlayerList';
@@ -48,17 +50,40 @@ export default function OfficePage() {
   }, [member]);
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const { state, socket, socketRef, messages, sendChat, retry, zoomStep, admitMeeting, freezeInput, leaveMeeting, goRestroom, goMeeting, notifyDelivery } = useOfficeSession(mapId, profile, containerRef);
+  const {
+    state,
+    socket,
+    socketRef,
+    messages,
+    sendChat,
+    retry,
+    zoomStep,
+    admitMeeting,
+    freezeInput,
+    leaveMeeting,
+    goRestroom,
+    goMeeting,
+    notifyDelivery,
+  } = useOfficeSession(mapId, profile, containerRef);
 
   const sessionSecondsRef = useRef(0);
   const [sitCount, setSitCount] = useState(0);
   const [sitting, setSitting] = useState(false);
+
+  // 착석 중에만 화면을 캡처해 AI 활동 분석용으로 전송
+  useScreenCapture(sitting, socketRef);
+
   const [coins, setCoins] = useState(0);
   const [claimedIds, setClaimedIds] = useState<QuestId[]>([]);
   const [questOpen, setQuestOpen] = useState(false);
   const [myInfoOpen, setMyInfoOpen] = useState(false);
-  // QuestPanel 에 넘기는 snapshot — QuestPanel 이 열릴 때만 갱신, 1초 타이머가 OfficePage 를 다시 그리지 않음
-  const [questSnapshot, setQuestSnapshot] = useState({ sessionSeconds: 0, sitCount: 0 });
+
+  // QuestPanel 에 넘기는 snapshot — QuestPanel 이 열릴 때만 갱신
+  // 1초 타이머가 OfficePage 를 다시 그리지 않음
+  const [questSnapshot, setQuestSnapshot] = useState({
+    sessionSeconds: 0,
+    sitCount: 0,
+  });
 
   const handlePreJoin = useCallback((choices: LocalUserChoices) => {
     setMeetingChoices(choices);
@@ -85,6 +110,7 @@ export default function OfficePage() {
   }, [freezeInput, leaveMeeting]);
 
   const { toasts, push: pushToast, dismiss } = useToast();
+
   const [modalOpen, setModalOpen] = useState(false);
   const [checklistOpen, setChecklistOpen] = useState(false);
   const [preJoinOpen, setPreJoinOpen] = useState(false);
@@ -95,6 +121,7 @@ export default function OfficePage() {
   // meeting 경계 접촉 → PreJoin 팝업 열기 + Phaser 입력 동결
   // selfZone === 'meeting' 이면 이미 입장한 상태이므로 팝업을 열지 않는다
   const prevKnockRef = useRef(0);
+
   useEffect(() => {
     if (
       state.meetingKnock > prevKnockRef.current &&
@@ -106,7 +133,13 @@ export default function OfficePage() {
       setPreJoinOpen(true);
       freezeInput(true);
     }
-  }, [state.meetingKnock, preJoinOpen, meetingChoices, state.selfZone, freezeInput]);
+  }, [
+    state.meetingKnock,
+    preJoinOpen,
+    meetingChoices,
+    state.selfZone,
+    freezeInput,
+  ]);
 
   // meeting zone 이탈 시 허가 초기화
   useEffect(() => {
@@ -114,8 +147,8 @@ export default function OfficePage() {
       setMeetingChoices(null);
       prevKnockRef.current = state.meetingKnock;
     }
-  // meetingKnock 변화는 여기서 무시
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // meetingKnock 변화는 여기서 무시
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.selfZone]);
 
   // task:assigned → 내 할 일에 해당하면 배달 NPC 연출 + 토스트 + 체크리스트 오픈
@@ -125,68 +158,101 @@ export default function OfficePage() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const handler = (payload: any) => {
       const myTasks = Array.isArray(payload.tasks)
-        ? payload.tasks.filter((t: { assignee_id?: string }) => t.assignee_id === state.selfId)
+        ? payload.tasks.filter(
+            (t: { assignee_id?: string }) => t.assignee_id === state.selfId
+          )
         : [];
+
       if (myTasks.length === 0) return;
 
       const senderName: string = payload.authorName ?? '팀원';
+
       notifyDelivery(senderName, myTasks.length);
-      pushToast(`📦 ${senderName}님이 업무 ${myTasks.length}개를 배정했습니다`, 'ok');
+      pushToast(
+        `📦 ${senderName}님이 업무 ${myTasks.length}개를 배정했습니다`,
+        'ok'
+      );
       setChecklistOpen(true);
     };
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (socket as any).on('task:assigned', handler);
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return () => { (socket as any).off('task:assigned', handler); };
+    return () => {
+      (socket as any).off('task:assigned', handler);
+    };
   }, [socket, state.selfId, notifyDelivery, pushToast]);
 
   // announcement 소켓 이벤트 → 배너 표시
   useEffect(() => {
     if (!socket) return;
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const handler = (payload: AnnouncementPayload) => setLatestAnnouncement({ ...payload });
+    const handler = (payload: AnnouncementPayload) => {
+      setLatestAnnouncement({ ...payload });
+    };
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (socket as any).on('announcement', handler);
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return () => { (socket as any).off('announcement', handler); };
+    return () => {
+      (socket as any).off('announcement', handler);
+    };
   }, [socket]);
 
   // 서버에서 wallet 데이터 로드
   useEffect(() => {
-    walletApi.load().then((data: WalletData) => {
-      setCoins(data.coins);
-      setClaimedIds(data.claimedQuests as QuestId[]);
-    }).catch(() => {});
+    walletApi.load()
+      .then((data: WalletData) => {
+        setCoins(data.coins);
+        setClaimedIds(data.claimedQuests as QuestId[]);
+      })
+      .catch(() => {});
   }, []);
 
   // 접속 시간 카운터 — ref 에만 쌓아 OfficePage 재렌더 없음
   useEffect(() => {
     if (state.phase !== 'ready') return;
-    const id = setInterval(() => { sessionSecondsRef.current += 1; }, 1000);
+
+    const id = setInterval(() => {
+      sessionSecondsRef.current += 1;
+    }, 1000);
+
     return () => clearInterval(id);
   }, [state.phase]);
 
   // 5분마다 idle 보상 (서버에 add-coins)
   useEffect(() => {
     if (state.phase !== 'ready') return;
+
     const id = setInterval(async () => {
       try {
         const { coins: c } = await walletApi.addCoins(20);
         setCoins(c);
       } catch {}
     }, 5 * 60 * 1000);
+
     return () => clearInterval(id);
   }, [state.phase]);
 
   useEffect(() => {
     const handler = (e: Event) => {
       const isSitting = (e as CustomEvent<boolean>).detail;
+
       setSitting(isSitting);
-      if (isSitting) setSitCount((n) => n + 1);
+
+      if (isSitting) {
+        setSitCount((n) => n + 1);
+      }
     };
+
     window.addEventListener('office:sit', handler);
-    return () => window.removeEventListener('office:sit', handler);
+
+    return () => {
+      window.removeEventListener('office:sit', handler);
+    };
   }, []);
 
   // dev-only: 활성 미디어 트랙 목록 확인
@@ -195,15 +261,31 @@ export default function OfficePage() {
     if ((import.meta as any).env?.DEV) {
       (window as unknown as Record<string, unknown>).__debugMediaTracks = () => {
         const tracks: MediaStreamTrack[] = [];
+
         document.querySelectorAll('video,audio').forEach((el) => {
           const stream = (el as HTMLVideoElement | HTMLAudioElement).srcObject;
-          if (stream instanceof MediaStream) tracks.push(...stream.getTracks());
+
+          if (stream instanceof MediaStream) {
+            tracks.push(...stream.getTracks());
+          }
         });
+
         // eslint-disable-next-line no-console
-        console.table(tracks.map((t) => ({ kind: t.kind, label: t.label, readyState: t.readyState, enabled: t.enabled })));
+        console.table(
+          tracks.map((t) => ({
+            kind: t.kind,
+            label: t.label,
+            readyState: t.readyState,
+            enabled: t.enabled,
+          }))
+        );
+
         return tracks;
       };
-      return () => { delete (window as unknown as Record<string, unknown>).__debugMediaTracks; };
+
+      return () => {
+        delete (window as unknown as Record<string, unknown>).__debugMediaTracks;
+      };
     }
   }, []);
 
@@ -225,21 +307,56 @@ export default function OfficePage() {
       <div
         className="office-canvas"
         ref={containerRef}
-        style={{ top: TOP_BAR_HEIGHT, bottom: 0, left: 0, right: 0 }}
+        style={{
+          top: TOP_BAR_HEIGHT,
+          bottom: 0,
+          left: 0,
+          right: 0,
+        }}
       />
 
       {state.phase === 'ready' && (
         <div className="office-hud" style={{ top: TOP_BAR_HEIGHT }}>
           <div className="office-top">
-            <StatusPanel mapName={state.mapName} connected={state.connected} zone={state.selfZone} />
+            <StatusPanel
+              mapName={state.mapName}
+              connected={state.connected}
+              zone={state.selfZone}
+            />
             <SessionTimer />
-            <PlayerList players={state.players} selfId={state.selfId} selfZone={state.selfZone} />
+            <PlayerList
+              players={state.players}
+              selfId={state.selfId}
+              selfZone={state.selfZone}
+            />
           </div>
+
           <div className="office-place-panel">
-            <button type="button" className="office-place-btn" onClick={(e) => { (e.target as HTMLElement).blur(); goRestroom(); }}>화장실</button>
-            <button type="button" className="office-place-btn" onClick={(e) => { (e.target as HTMLElement).blur(); goMeeting(); }}>회의실</button>
+            <button
+              type="button"
+              className="office-place-btn"
+              onClick={(e) => {
+                (e.target as HTMLElement).blur();
+                goRestroom();
+              }}
+            >
+              화장실
+            </button>
+
+            <button
+              type="button"
+              className="office-place-btn"
+              onClick={(e) => {
+                (e.target as HTMLElement).blur();
+                goMeeting();
+              }}
+            >
+              회의실
+            </button>
           </div>
+
           <SitHint zone={state.selfZone} sitting={sitting} />
+
           {questOpen && (
             <QuestPanel
               sessionSeconds={questSnapshot.sessionSeconds}
@@ -250,14 +367,22 @@ export default function OfficePage() {
               onClose={() => setQuestOpen(false)}
             />
           )}
+
           <AnnouncementBanner pending={latestAnnouncement} />
+
           <ChatPanel messages={messages} onSend={sendChat} />
 
           {checklistOpen && (
-            <div style={{
-              position: 'absolute', top: 60, right: 12, zIndex: 20,
-              width: 320, maxWidth: 'calc(100vw - 24px)',
-            }}>
+            <div
+              style={{
+                position: 'absolute',
+                top: 60,
+                right: 12,
+                zIndex: 20,
+                width: 320,
+                maxWidth: 'calc(100vw - 24px)',
+              }}
+            >
               <MemberChecklistCard
                 myId={state.selfId ?? ''}
                 socket={socket}
@@ -273,7 +398,13 @@ export default function OfficePage() {
             questOpen={questOpen}
             onQuestToggle={() => {
               setQuestOpen((v) => {
-                if (!v) setQuestSnapshot({ sessionSeconds: sessionSecondsRef.current, sitCount });
+                if (!v) {
+                  setQuestSnapshot({
+                    sessionSeconds: sessionSecondsRef.current,
+                    sitCount,
+                  });
+                }
+
                 return !v;
               });
             }}
@@ -285,6 +416,7 @@ export default function OfficePage() {
           />
         </div>
       )}
+
       {preJoinOpen && (
         <PreJoinModal
           nickname={profile.nickname}
@@ -308,7 +440,11 @@ export default function OfficePage() {
         />
       )}
 
-      <SessionOverlay phase={state.phase} error={state.error} onRetry={retry} />
+      <SessionOverlay
+        phase={state.phase}
+        error={state.error}
+        onRetry={retry}
+      />
 
       {modalOpen && (
         <LeaderInstructionModal
@@ -328,7 +464,10 @@ export default function OfficePage() {
       )}
 
       {myInfoOpen && member && (
-        <MyInfoModal member={member} onClose={() => setMyInfoOpen(false)} />
+        <MyInfoModal
+          member={member}
+          onClose={() => setMyInfoOpen(false)}
+        />
       )}
     </div>
   );
