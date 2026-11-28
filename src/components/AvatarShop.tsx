@@ -75,6 +75,7 @@ export default function AvatarShop({ appearance, coins, ownedIds, onCoinsChange,
           const preview = previewFor(item);
           return (
             <div key={item.id} className={`shop-item${owned ? ' owned' : ''}`}>
+              <span className="shop-item-label">{item.label}</span>
               <div className="shop-item-preview">
                 {item.category === 'shoe' ? (
                   <div className="shoe-swatch" style={{ background: item.value }} />
@@ -82,10 +83,7 @@ export default function AvatarShop({ appearance, coins, ownedIds, onCoinsChange,
                   <AvatarPreview appearance={preview} scale={2} cropHeight={36} />
                 )}
               </div>
-              <span className="shop-item-label">{item.label}</span>
-              {owned ? (
-                <span className="shop-item-owned">보유 중</span>
-              ) : (
+              {!owned && (
                 <button
                   type="button"
                   className="shop-item-buy"
