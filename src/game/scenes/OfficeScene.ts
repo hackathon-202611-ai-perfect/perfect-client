@@ -34,7 +34,7 @@ export class OfficeScene extends Phaser.Scene {
     this.map = session.map;
     this.mapLayer = new MapLayer(this);
     this.chairLayer = new ChairLayer(this);
-    this.remotes = new RemotePlayers(this);
+    this.remotes = new RemotePlayers(this, () => this.map);
     this.local = new LocalPlayer(this, session.self, socket, bus, () => this.map);
     this.applyMap(session.map);
     session.players.forEach((p) => p.id !== session.self.id && this.remotes.add(p));
@@ -82,6 +82,7 @@ export class OfficeScene extends Phaser.Scene {
     on('player:joined', (p) => !isMe(p.id) && this.remotes.add(p));
     on('player:moved', (p) => !isMe(p.id) && this.remotes.move(p));
     on('player:zone', ({ id, zone }) => !isMe(id) && this.remotes.setZone(id, zone));
+    on('player:sit', ({ id, sitting }) => !isMe(id) && this.remotes.setSitting(id, sitting));
     on('player:left', ({ id }) => this.remotes.remove(id));
     on('map:updated', (map) => {
       this.applyMap(map);

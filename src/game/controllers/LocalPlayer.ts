@@ -60,6 +60,7 @@ export class LocalPlayer {
       if (this.zone === 'desk' || this.sitting) {
         this.sitting = !this.sitting;
         this.bus.emit('self:sit', this.sitting);
+        this.socket.emit('player:sit', this.sitting);
         window.dispatchEvent(new CustomEvent('office:sit', { detail: this.sitting }));
         if (this.sitting) {
           this.tapTarget = null;

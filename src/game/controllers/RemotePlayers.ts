@@ -1,8 +1,9 @@
 // 다른 접속자들: 받은 위치로 부드럽게 보간(lerp)하고 moving 플래그로 걷기 애니메이션.
 import Phaser from 'phaser';
-import type { MovedPayload, PlayerState, ZoneKind } from '@office/shared';
+import type { MovedPayload, OfficeMap, PlayerState, ZoneKind } from '@office/shared';
 import { REMOTE_LERP_RATE, REMOTE_SNAP_DIST } from '../constants';
 import { Avatar } from '../entities/Avatar';
+import { chairCenterAt, nearestChairInfo } from '../world/chairLayer';
 
 interface Remote {
   avatar: Avatar;
@@ -13,10 +14,10 @@ interface Remote {
 export class RemotePlayers {
   private players = new Map<string, Remote>();
 
-  constructor(private scene: Phaser.Scene) {}
+  constructor(private scene: Phaser.Scene, private getMap?: () => OfficeMap) {}
 
   add(p: PlayerState): void {
-    this.remove(p.id); // 같은 id 로 다시 들어오면 교체
+    this.remove(p.id);
     const avatar = new Avatar(this.scene, p.x, p.y, {
       nickname: p.nickname,
       appearance: p.appearance,
@@ -25,6 +26,7 @@ export class RemotePlayers {
       isSelf: false,
     });
     avatar.setMotion(p.dir, p.moving);
+    if (p.sitting) this.applySit(avatar, p.x, p.y, true);
     this.players.set(p.id, { avatar, tx: p.x, ty: p.y });
   }
 
@@ -38,6 +40,25 @@ export class RemotePlayers {
 
   setZone(id: string, zone: ZoneKind): void {
     this.players.get(id)?.avatar.setZone(zone);
+  }
+
+  setSitting(id: string, sitting: boolean): void {
+    const r = this.players.get(id);
+    if (!r) return;
+    this.applySit(r.avatar, r.avatar.x, r.avatar.y, sitting);
+  }
+
+  private applySit(avatar: Avatar, footX: number, footY: number, sitting: boolean): void {
+    if (sitting && this.getMap) {
+      const chair = nearestChairInfo(this.getMap(), footX, footY);
+      if (chair) {
+        avatar.setMotion(chair.faceDir, false);
+        avatar.setSitting(true);
+        avatar.setFoot(chair.x, chair.y);
+        return;
+      }
+    }
+    avatar.setSitting(sitting);
   }
 
   remove(id: string): void {
