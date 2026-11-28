@@ -16,13 +16,14 @@ export interface AvatarPalette {
 }
 
 export function makePalette(a: Appearance): AvatarPalette {
+  const shoeBase = a.shoeColor ?? '#2a2433';
   return {
     outline: '#1b1626',
     skin: a.skin, skinShade: shade(a.skin, -0.18), skinLight: shade(a.skin, 0.35), blush: mix(a.skin, '#ff6b8b', 0.35),
     hair: a.hairColor, hairShade: shade(a.hairColor, -0.25), hairLight: shade(a.hairColor, 0.25),
     top: a.top, topShade: shade(a.top, -0.22), topLight: shade(a.top, 0.2),
     bottom: a.bottom, bottomShade: shade(a.bottom, -0.25),
-    shoe: '#2a2433', shoeLight: '#4a4258',
+    shoe: shoeBase, shoeLight: shade(shoeBase, 0.3),
     eye: '#241b2f', eyeLight: '#ffffff', mouth: mix(a.skin, '#8a2b3a', 0.55),
     cap: a.top, capShade: shade(a.top, -0.3), capLight: shade(a.top, 0.45),
     gear: '#2c3140', gearLight: '#5d6578', micTip: '#3ccf91',

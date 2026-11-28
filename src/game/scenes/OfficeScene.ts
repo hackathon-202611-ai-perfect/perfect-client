@@ -7,6 +7,7 @@ import { LocalPlayer } from '../controllers/LocalPlayer';
 import { RemotePlayers } from '../controllers/RemotePlayers';
 import type { OfficeSocket } from '../net/socket';
 import { findSpawnPoint } from '../world/collision';
+import { ChairLayer } from '../world/chairLayer';
 import { MapLayer } from '../world/mapLayer';
 
 export interface OfficeSceneDeps {
@@ -18,6 +19,7 @@ export interface OfficeSceneDeps {
 export class OfficeScene extends Phaser.Scene {
   private map!: OfficeMap;
   private mapLayer!: MapLayer;
+  private chairLayer!: ChairLayer;
   private local!: LocalPlayer;
   private remotes!: RemotePlayers;
   private zoom = ZOOM_DEFAULT;
@@ -31,6 +33,7 @@ export class OfficeScene extends Phaser.Scene {
     const { session, socket, bus } = this.deps;
     this.map = session.map;
     this.mapLayer = new MapLayer(this);
+    this.chairLayer = new ChairLayer(this);
     this.remotes = new RemotePlayers(this);
     this.local = new LocalPlayer(this, session.self, socket, bus, () => this.map);
     this.applyMap(session.map);
@@ -57,6 +60,7 @@ export class OfficeScene extends Phaser.Scene {
   private applyMap(map: OfficeMap): void {
     this.map = map;
     this.mapLayer.render(map);
+    this.chairLayer.render(map);
     this.cameras.main.setBounds(0, 0, map.width * TILE_SIZE, map.height * TILE_SIZE);
   }
 
@@ -78,6 +82,7 @@ export class OfficeScene extends Phaser.Scene {
     on('player:joined', (p) => !isMe(p.id) && this.remotes.add(p));
     on('player:moved', (p) => !isMe(p.id) && this.remotes.move(p));
     on('player:zone', ({ id, zone }) => !isMe(id) && this.remotes.setZone(id, zone));
+    on('player:sit', ({ id, sit }) => !isMe(id) && this.remotes.setSit(id, sit));
     on('player:left', ({ id }) => this.remotes.remove(id));
     on('map:updated', (map) => {
       this.applyMap(map);
@@ -94,6 +99,20 @@ export class OfficeScene extends Phaser.Scene {
     const { bus } = this.deps;
     this.cleanups.push(
       bus.on('zoom:step', (d) => this.setZoom(this.zoom + d * ZOOM_STEP)),
+      bus.on('go:restroom', () => {
+        const idx = this.map.tiles.indexOf('restroom');
+        if (idx === -1) return;
+        const gx = idx % this.map.width;
+        const gy = Math.floor(idx / this.map.width);
+        this.local.walkTo(gx * TILE_SIZE + TILE_SIZE / 2, gy * TILE_SIZE + TILE_SIZE / 2);
+      }),
+      bus.on('go:meeting', () => {
+        const idx = this.map.tiles.indexOf('meeting');
+        if (idx === -1) return;
+        const gx = idx % this.map.width;
+        const gy = Math.floor(idx / this.map.width);
+        this.local.walkTo(gx * TILE_SIZE + TILE_SIZE / 2, gy * TILE_SIZE + TILE_SIZE / 2);
+      }),
       bus.on('session:reset', (s) => {
         this.applyMap(s.map);
         this.remotes.clear();

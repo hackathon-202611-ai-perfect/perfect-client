@@ -1,4 +1,4 @@
-// 머리 스타일 5종(short/long/bob/spiky/bald)을 방향별로 그린다. 뒷모습은 머리카락이 머리를 덮는다.
+// 머리 스타일 8종(short/long/bob/spiky/bald/twintail/afro/mohawk)을 방향별로 그린다.
 import type { HairStyle } from '@office/shared';
 import type { PixelGrid } from '../pixelGrid';
 import type { AvatarPalette } from '../palette';
@@ -44,6 +44,35 @@ const front: Record<HairStyle, HairDrawer> = {
     g.rect(13, 9, 3, 1, p.hairLight);
   },
   bald: () => {},
+  twintail: (g, p) => {
+    // 정수리 베이스
+    g.roundRect(8, 7, 16, 8, 3, p.hair);
+    // 왼쪽 트윈테일
+    g.rect(6, 12, 4, 14, p.hair);
+    g.rect(5, 20, 3, 4, p.hairShade);
+    // 오른쪽 트윈테일
+    g.rect(22, 12, 4, 14, p.hair);
+    g.rect(23, 20, 3, 4, p.hairShade);
+    g.rect(10, 9, 4, 1, p.hairLight);
+  },
+  afro: (g, p) => {
+    // 큰 둥근 아프로
+    g.roundRect(4, 4, 24, 20, 8, p.hair);
+    g.rect(8, 7, 3, 1, p.hairLight);
+    g.rect(14, 5, 3, 1, p.hairLight);
+    g.rect(20, 7, 3, 1, p.hairLight);
+  },
+  mohawk: (g, p) => {
+    // 양옆은 짧고 가운데만 세워진 모히칸
+    g.rect(7, 13, 3, 5, p.hair);
+    g.rect(22, 13, 3, 5, p.hair);
+    // 가운데 볏
+    g.rect(13, 4, 6, 10, p.hair);
+    g.spike(14, 3, 3, p.hair);
+    g.spike(17, 2, 3, p.hair);
+    g.spike(20, 3, 3, p.hair);
+    g.rect(14, 5, 3, 1, p.hairLight);
+  },
 };
 
 // ── 뒷모습 ──
@@ -72,6 +101,23 @@ const back: Record<HairStyle, HairDrawer> = {
     g.rect(13, 9, 3, 1, p.hairLight);
   },
   bald: () => {},
+  twintail: (g, p) => {
+    g.roundRect(7, 7, 18, 10, 3, p.hair);
+    // 왼쪽 트윈테일 (뒤에서는 양쪽 보임)
+    g.rect(6, 14, 4, 14, p.hair);
+    g.rect(22, 14, 4, 14, p.hair);
+    g.rect(10, 9, 4, 1, p.hairLight);
+  },
+  afro: (g, p) => {
+    g.roundRect(4, 4, 24, 22, 8, p.hair);
+    g.rect(8, 6, 3, 1, p.hairLight);
+  },
+  mohawk: (g, p) => {
+    g.rect(13, 4, 6, 12, p.hair);
+    g.spike(14, 3, 3, p.hair);
+    g.spike(17, 2, 3, p.hair);
+    g.rect(14, 5, 3, 1, p.hairLight);
+  },
 };
 
 // ── 옆모습 (오른쪽) ──
@@ -107,6 +153,25 @@ const side: Record<HairStyle, HairDrawer> = {
   },
   bald: (g, p) => {
     g.rect(12, 10, 3, 1, p.skinLight);
+  },
+  twintail: (g, p) => {
+    g.roundRect(8, 7, 16, 8, 3, p.hair);
+    // 옆에서는 앞쪽 트윈테일만 보임
+    g.rect(7, 13, 5, 14, p.hair);
+    g.rect(8, 21, 3, 4, p.hairShade);
+    g.rect(13, 8, 5, 1, p.hairLight);
+  },
+  afro: (g, p) => {
+    g.roundRect(5, 4, 22, 20, 8, p.hair);
+    g.rect(9, 6, 3, 1, p.hairLight);
+  },
+  mohawk: (g, p) => {
+    g.rect(8, 11, 4, 8, p.hair);
+    // 옆에서 본 볏
+    g.rect(13, 4, 5, 10, p.hair);
+    g.spike(15, 3, 3, p.hair);
+    g.spike(18, 2, 3, p.hair);
+    g.rect(14, 5, 3, 1, p.hairLight);
   },
 };
 

@@ -232,6 +232,74 @@ kbd {
 }
 .zoom-ctl { display: inline-flex; align-items: center; gap: 4px; }
 
+/* ── 상점 ── */
+.join-tabs {
+  display: flex; gap: 4px; border-bottom: 1px solid var(--line); padding-bottom: 4px;
+}
+.join-tab {
+  flex: 1; height: 36px; border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: transparent; border: 1px solid transparent; color: var(--muted);
+  cursor: pointer; font-size: 13px; font-weight: 500; transition: color 0.15s, border-color 0.15s;
+}
+.join-tab:hover { color: var(--text); }
+.join-tab.active { color: var(--accent); border-color: var(--accent); background: rgba(108, 140, 255, 0.1); }
+
+.coin-badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 20px;
+  font-size: 13px; font-weight: 600; color: #f5c518; align-self: flex-start;
+}
+
+.shop { display: flex; flex-direction: column; gap: 12px; }
+.shop-header {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.shop-coins {
+  font-size: 14px; font-weight: 700; color: #f5c518;
+}
+.shop-msg {
+  font-size: 12px; color: var(--ok); animation: fadeIn 0.2s;
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; } }
+
+.shop-tabs {
+  display: flex; gap: 4px;
+}
+.shop-tab {
+  flex: 1; height: 32px; border-radius: var(--radius-sm);
+  background: var(--panel-2); border: 1px solid var(--line); color: var(--muted);
+  cursor: pointer; font-size: 12px; font-weight: 500;
+}
+.shop-tab:hover { color: var(--text); }
+.shop-tab.active { color: var(--accent); border-color: var(--accent); background: rgba(108, 140, 255, 0.12); }
+
+.shop-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 8px;
+  max-height: 360px; overflow-y: auto; padding-right: 2px;
+}
+.shop-item {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 10px 6px; border-radius: var(--radius-sm);
+  background: var(--panel-2); border: 1px solid var(--line);
+  transition: border-color 0.15s; min-height: 140px;
+  justify-content: flex-start; gap: 4px;
+}
+.shop-item.owned { border-color: var(--ok); background: rgba(60, 207, 145, 0.07); }
+.shop-item-label { font-size: 11px; color: var(--muted); text-align: center; font-weight: 500; }
+.shop-item-preview { width: 64px; height: 72px; display: grid; place-items: center; flex-shrink: 0; overflow: hidden; }
+.shop-item-buy {
+  height: 24px; padding: 0 10px; border-radius: 6px; font-size: 11px; font-weight: 600;
+  background: var(--grad); border: none; color: #fff; cursor: pointer;
+  transition: filter 0.15s; margin-top: auto; white-space: nowrap;
+}
+.shop-item-buy:hover:not(:disabled) { filter: brightness(1.15); }
+.shop-item-buy:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.shoe-swatch {
+  width: 40px; height: 24px; border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.15);
+}
+
 /* ── 반응형 ── */
 @media (max-width: 860px) {
   .hero { grid-template-columns: minmax(0, 1fr); }

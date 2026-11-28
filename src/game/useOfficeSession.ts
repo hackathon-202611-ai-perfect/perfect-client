@@ -4,6 +4,9 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type Phaser from 'phaser';
 import type { PlayerState, Profile, ZoneKind } from '@office/shared';
+
+// shared 계약에 추가 예정 — 그 전까지 로컬 타입 사용
+interface ChatMessage { id: string; senderId: string; senderName: string; nickname?: string; content: string; createdAt: string; }
 import { Bus } from './bus';
 import { ZOOM_DEFAULT } from './constants';
 import { createGame } from './createGame';
@@ -39,6 +42,7 @@ export function useOfficeSession(
   containerRef: RefObject<HTMLDivElement>,
 ) {
   const [state, setState] = useState<OfficeSessionState>(INITIAL);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [attempt, setAttempt] = useState(0);
   const busRef = useRef<Bus | null>(null);
   const socketRef = useRef<OfficeSocket | null>(null);
@@ -67,6 +71,7 @@ export function useOfficeSession(
       });
 
     setState(INITIAL);
+    setMessages([]);
     bus.on('self:zone', (selfZone) => patch({ selfZone }));
     bus.on('zoom:changed', (zoom) => patch({ zoom }));
 
@@ -91,6 +96,7 @@ export function useOfficeSession(
       const players: Record<string, PlayerState> = { [ack.self.id]: ack.self };
       ack.players.forEach((p) => (players[p.id] = p));
       patch({ phase: 'ready', error: null, mapName: ack.map.name, selfId: ack.self.id, players });
+      if ((ack as unknown as { recentMessages?: ChatMessage[] }).recentMessages) setMessages((ack as unknown as { recentMessages: ChatMessage[] }).recentMessages);
       if (!game) game = createGame(container, { socket, bus, session: ack });
       else bus.emit('session:reset', ack); // 재접속: 기존 게임에 새 상태 반영
     };
@@ -112,6 +118,8 @@ export function useOfficeSession(
       editPlayers((ps) => void (ps[id] && (ps[id] = { ...ps[id], zone }))),
     );
     socket.on('map:updated', (map) => patch({ mapName: map.name }));
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (socket as any).on('chat:message', (msg: ChatMessage) => !cancelled && !ended && setMessages((prev) => [...prev, msg]));
     socket.on('map:deleted', ({ mapId: deletedId }) => {
       if (deletedId !== mapId) return;
       // 입력·이동·전송을 멈추고(씬 일시정지) 소켓을 끊어 재연결·재-join 을 막는다
@@ -126,19 +134,27 @@ export function useOfficeSession(
       cancelled = true;
       bus.clear();
       if (busRef.current === bus) busRef.current = null;
+      if (socketRef.current === socket) socketRef.current = null;
       if (socket.connected) socket.emit('room:leave');
       socket.removeAllListeners();
       socketRef.current = null;
       socket.disconnect();
       game?.destroy(true);
       game = null;
+      socketRef.current = null;
     };
   }, [mapId, profile, containerRef, attempt]);
 
   return {
     state,
-    socket: socketRef,
+    socket: socketRef.current,
+    socketRef,
+    messages,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    sendChat: (content: string) => (socketRef.current as any)?.emit('chat:send', { content }),
     retry: () => setAttempt((n) => n + 1),
     zoomStep: (d: number) => busRef.current?.emit('zoom:step', d),
+    goRestroom: () => busRef.current?.emit('go:restroom', undefined as never),
+    goMeeting: () => busRef.current?.emit('go:meeting', undefined as never),
   };
 }
