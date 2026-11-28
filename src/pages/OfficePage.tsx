@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { loadProfile } from '../lib/profile';
-import { getCoins } from '../lib/wallet';
+import { walletApi, type WalletData } from '../lib/walletApi';
+import type { QuestId } from '../lib/quests';
 import { useOfficeSession } from '../game/useOfficeSession';
 import { StatusPanel } from '../game/hud/StatusPanel';
 import { SessionTimer } from '../game/hud/SessionTimer';
@@ -31,12 +32,21 @@ export default function OfficePage() {
   const [sessionSeconds, setSessionSeconds] = useState(0);
   const [sitCount, setSitCount] = useState(0);
   const [sitting, setSitting] = useState(false);
-  const [coins, setCoins] = useState(() => getCoins());
+  const [coins, setCoins] = useState(0);
+  const [claimedIds, setClaimedIds] = useState<QuestId[]>([]);
   const [questOpen, setQuestOpen] = useState(false);
 
   const { toasts, push: pushToast, dismiss } = useToast();
   const [modalOpen, setModalOpen] = useState(false);
   const [checklistOpen, setChecklistOpen] = useState(false);
+
+  // 서버에서 wallet 데이터 로드
+  useEffect(() => {
+    walletApi.load().then((data: WalletData) => {
+      setCoins(data.coins);
+      setClaimedIds(data.claimedQuests as QuestId[]);
+    }).catch(() => {});
+  }, []);
 
   // 접속 시간 카운터 (ready 단계에서만 카운트)
   useEffect(() => {
@@ -45,8 +55,18 @@ export default function OfficePage() {
     return () => clearInterval(id);
   }, [state.phase]);
 
-  // 버스에서 앉기 이벤트 수신 — useOfficeSession 버스는 외부로 노출되지 않으므로
-  // bus 이벤트 대신 커스텀 DOM 이벤트로 Phaser → React 연결
+  // 5분마다 idle 보상 (서버에 add-coins)
+  useEffect(() => {
+    if (state.phase !== 'ready') return;
+    const id = setInterval(async () => {
+      try {
+        const { coins: c } = await walletApi.addCoins(20);
+        setCoins(c);
+      } catch {}
+    }, 5 * 60 * 1000);
+    return () => clearInterval(id);
+  }, [state.phase]);
+
   useEffect(() => {
     const handler = (e: Event) => {
       const isSitting = (e as CustomEvent<boolean>).detail;
@@ -91,13 +111,14 @@ export default function OfficePage() {
             <QuestPanel
               sessionSeconds={sessionSeconds}
               sitCount={sitCount}
+              claimedIds={claimedIds}
               onCoinsChange={setCoins}
+              onClaimedChange={setClaimedIds}
               onClose={() => setQuestOpen(false)}
             />
           )}
           <ChatPanel messages={messages} onSend={sendChat} />
 
-          {/* 체크리스트 패널 (토글) */}
           {checklistOpen && (
             <div style={{
               position: 'absolute', top: 60, right: 12, zIndex: 20,
@@ -126,7 +147,6 @@ export default function OfficePage() {
 
       <SessionOverlay phase={state.phase} error={state.error} onRetry={retry} />
 
-      {/* 업무지시 모달 */}
       {modalOpen && (
         <LeaderInstructionModal
           authorId={state.selfId ?? 'unknown'}
