@@ -7,7 +7,7 @@ import type { PlayerState, Profile, ZoneKind } from '@office/shared';
 import { Bus } from './bus';
 import { ZOOM_DEFAULT } from './constants';
 import { createGame } from './createGame';
-import { createSocket, joinRoom } from './net/socket';
+import { createSocket, joinRoom, type OfficeSocket } from './net/socket';
 
 export type SessionPhase = 'connecting' | 'ready' | 'error' | 'deleted';
 
@@ -41,6 +41,7 @@ export function useOfficeSession(
   const [state, setState] = useState<OfficeSessionState>(INITIAL);
   const [attempt, setAttempt] = useState(0);
   const busRef = useRef<Bus | null>(null);
+  const socketRef = useRef<OfficeSocket | null>(null);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -54,6 +55,7 @@ export function useOfficeSession(
     const bus = new Bus();
     busRef.current = bus;
     const socket = createSocket();
+    socketRef.current = socket;
     const patch = (p: Partial<OfficeSessionState> | ((s: OfficeSessionState) => Partial<OfficeSessionState>)) =>
       !cancelled && !ended && setState((s) => ({ ...s, ...(typeof p === 'function' ? p(s) : p) }));
     const fail = (error: string) => patch({ phase: 'error', error });
@@ -126,6 +128,7 @@ export function useOfficeSession(
       if (busRef.current === bus) busRef.current = null;
       if (socket.connected) socket.emit('room:leave');
       socket.removeAllListeners();
+      socketRef.current = null;
       socket.disconnect();
       game?.destroy(true);
       game = null;
@@ -134,6 +137,7 @@ export function useOfficeSession(
 
   return {
     state,
+    socket: socketRef,
     retry: () => setAttempt((n) => n + 1),
     zoomStep: (d: number) => busRef.current?.emit('zoom:step', d),
   };
