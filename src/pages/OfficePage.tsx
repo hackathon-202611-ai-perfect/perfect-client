@@ -225,6 +225,10 @@ export default function OfficePage() {
           choices={meetingChoices}
           onLeave={handleMeetingLeave}
           onClose={handleMeetingClose}
+          onFreezeInput={freezeInput}
+          mapName={state.mapName}
+          players={state.players}
+          localNickname={profile.nickname}
         />
       )}
 

@@ -1,35 +1,38 @@
-// 회의실 LiveKit 연결 + VideoConference 오버레이.
+// 회의실 LiveKit 연결 오버레이.
 // admitted=true 이고 zone=meeting 인 동안 토큰을 발급받아 연결한다.
-// 나가기 버튼(onDisconnected) 또는 zone 이탈 시 연결 해제.
-// 주의: serverUrl/token/audio/video props 가 바뀌면 LiveKitRoom 이 재연결한다 — useMemo 필수.
+// VideoConference 대신 MeetingConference 를 써서 한국어 UI를 완성한다.
+// RoomAudioRenderer 는 MeetingConference 내부에서 정확히 한 번 마운트된다.
 import { memo, useCallback, useMemo } from 'react';
-import { LiveKitRoom, VideoConference, RoomAudioRenderer } from '@livekit/components-react';
+import { LiveKitRoom } from '@livekit/components-react';
 import type { LocalUserChoices } from '@livekit/components-react';
 import type { AudioCaptureOptions, VideoCaptureOptions } from 'livekit-client';
 import type { OfficeSocket } from '../net/socket';
+import type { PlayerState } from '@office/shared';
 import { useMeetingToken } from './useMeetingToken';
+import { MeetingConference } from './MeetingConference';
+import '@livekit/components-styles';
 import './MeetingRoom.css';
 
 interface MeetingRoomProps {
-  /** 소켓 토큰 요청용 */
   socket: OfficeSocket | null;
-  /** admitted=true && zone=meeting 일 때 true */
   active: boolean;
-  /** PreJoin 에서 고른 장치·켜기/끄기 */
   choices: LocalUserChoices;
-  /** VideoConference 나가기 → 호출부에서 zone 초기화 처리 */
   onLeave: () => void;
-  /** 오버레이 닫기 (에러 상태 or 취소) */
   onClose: () => void;
+  /** 최소화/펼침 시 Phaser 입력 동결 제어 */
+  onFreezeInput: (freeze: boolean) => void;
+  /** 상단 바에 표시할 맵 이름 */
+  mapName: string;
+  /** 오피스 플레이어 목록 — 아바타 외형용 */
+  players: Record<string, PlayerState>;
+  localNickname: string;
 }
 
 export const MeetingRoom = memo(function MeetingRoom({
-  socket, active, choices, onLeave, onClose,
+  socket, active, choices, onLeave, onClose, onFreezeInput, mapName, players, localNickname,
 }: MeetingRoomProps) {
   const tokenState = useMeetingToken(socket, active);
 
-  // audio/video 에 직접 AudioCaptureOptions / VideoCaptureOptions 를 넘겨 장치를 고정한다.
-  // choices 의 deviceId 필드 레퍼런스가 바뀌지 않으면 LiveKitRoom 이 재연결하지 않음.
   const audioOptions = useMemo<AudioCaptureOptions | boolean>(() => {
     if (!choices.audioEnabled) return false;
     return choices.audioDeviceId ? { deviceId: choices.audioDeviceId } : true;
@@ -83,9 +86,13 @@ export const MeetingRoom = memo(function MeetingRoom({
         onDisconnected={handleDisconnected}
         className="meeting-livekit-room"
       >
-        <VideoConference />
-        {/* RoomAudioRenderer: VideoConference 에 포함 여부 불명확 → 중복 마운트 방지를 위해 제외하고 VideoConference 에 위임 */}
-        <RoomAudioRenderer />
+        <MeetingConference
+          localNickname={localNickname}
+          players={players}
+          mapName={mapName}
+          onLeave={onLeave}
+          onFreezeInput={onFreezeInput}
+        />
       </LiveKitRoom>
     </div>
   );
