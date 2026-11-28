@@ -1,5 +1,5 @@
 // 리더용 업무지시 모달 v2: 파일첨부, 우선순위, workload_warning, needs_confirm 지원
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { assignTasks, createDraft, fetchMembers } from './api';
 import type { Member, Priority, TaskDraft } from './types';
 import type { ToastPush } from './useToast';
@@ -11,7 +11,6 @@ const PRIORITY_OPTIONS: { value: Priority; label: string; color: string; bg: str
 ];
 
 interface Props {
-  authorId: string;
   members: Member[];
   onClose: () => void;
   onAssigned: () => void;
@@ -30,7 +29,7 @@ const EMPTY_DRAFT: TaskDraft = {
   workload_warning: null,
 };
 
-export function LeaderInstructionModal({ authorId, members: initialMembers, onClose, onAssigned, pushToast }: Props) {
+export function LeaderInstructionModal({ members: initialMembers, onClose, onAssigned, pushToast }: Props) {
   const [step, setStep] = useState<1 | 2>(1);
   const [text, setText] = useState('');
   const [files, setFiles] = useState<File[]>([]);
@@ -40,13 +39,20 @@ export function LeaderInstructionModal({ authorId, members: initialMembers, onCl
   const [assigning, setAssigning] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // 모달 오픈 시 실제 멤버 목록 로드
+  useEffect(() => {
+    fetchMembers()
+      .then(setMembers)
+      .catch(() => {});
+  }, []);
+
   const handleGenerate = async () => {
     if (!text.trim()) return;
     setGenerating(true);
     try {
       const latestMembers = members.length > 0 ? members : await fetchMembers();
       if (latestMembers.length > 0 && members.length === 0) setMembers(latestMembers);
-      const result = await createDraft(authorId, text.trim(), files.map((f) => f.name));
+      const result = await createDraft(text.trim(), files.map((f) => f.name));
       setDrafts(result);
       setStep(2);
     } catch (err) {
@@ -74,7 +80,7 @@ export function LeaderInstructionModal({ authorId, members: initialMembers, onCl
     }
     setAssigning(true);
     try {
-      await assignTasks(authorId, text, drafts);
+      await assignTasks(text, drafts);
       pushToast('팀원에게 배정되었습니다', 'ok');
       onAssigned();
       onClose();
@@ -355,7 +361,10 @@ function TaskDraftCard({ draft, members, onChange, onRemove }: CardProps) {
             >
               <option value="">미정</option>
               {members.map((m) => (
-                <option key={m.id} value={m.id}>{m.name} ({m.role})</option>
+                <option key={m.id} value={m.id}>
+                  {[m.team_id, m.role].filter(Boolean).join(' · ')} {m.name}
+                  {m.currentTaskCount ? ` (${m.currentTaskCount}개)` : ''}
+                </option>
               ))}
             </select>
           ) : (
@@ -382,12 +391,13 @@ function TaskDraftCard({ draft, members, onChange, onRemove }: CardProps) {
       <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
         <label className="field" style={{ flex: 1 }}>
           <span className="field-label">완료 기준</span>
-          <input
+          <textarea
             className="input"
+            rows={3}
             value={draft.done_criteria}
             onChange={(e) => onChange({ done_criteria: e.target.value })}
             placeholder="화면에서 확인 가능한 완료 기준"
-            style={{ width: '100%' }}
+            style={{ width: '100%', height: 'auto', resize: 'vertical', padding: '8px 12px' }}
           />
         </label>
         <button

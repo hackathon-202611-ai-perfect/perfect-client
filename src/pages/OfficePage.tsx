@@ -204,7 +204,6 @@ export default function OfficePage() {
 
       {modalOpen && (
         <LeaderInstructionModal
-          authorId={state.selfId ?? 'unknown'}
           members={[]}
           onClose={() => setModalOpen(false)}
           onAssigned={() => {}}
